@@ -1,8 +1,28 @@
-<view class="wrap paper">
-  <view wx:for="{{items}}" wx:key="index" class="card takeaway" style="border-left:5px solid {{item.color}};">
-    <view class="muted small">{{item.sub}}</view>
-    <view class="h3 ct">{{item.title}}</view>
-    <view class="ul"><view wx:for="{{item.points}}" wx:key="index" wx:for-item="pt" class="li">{{pt}}</view></view>
+<!-- 技能卡：横向一排 -->
+<view class="scr night cd" style="{{lay.vars}}">
+  <view class="stars-bg"></view>
+  <view class="nav">
+    <view class="nav-back" bindtap="back">‹</view>
+    <view class="nav-title">技能卡</view>
+    <view class="nav-sub">{{items.length}} 张</view>
   </view>
-  <view wx:if="{{!items.length}}" class="muted empty">还没有技能卡。完成一关就能收集一张。</view>
+  <scroll-view wx:if="{{items.length}}" scroll-x class="shelf" enhanced show-scrollbar="{{false}}">
+    <view class="shelf-in">
+      <view wx:for="{{items}}" wx:key="index" class="sk rise" style="animation-delay:{{index * 0.05}}s;">
+        <view class="sk-top" style="background:{{item.color}};"><text class="sk-src">{{item.src}}</text><text class="sk-sub">{{item.sub}}</text></view>
+        <view class="sk-title serif">{{item.title}}</view>
+        <view wx:for="{{item.points}}" wx:key="index" wx:for-item="pt" class="sk-li">{{pt}}</view>
+        <view class="sk-no">{{index + 1}} / {{items.length}}</view>
+      </view>
+    </view>
+  </scroll-view>
+  <view wx:else class="empty">
+    <view class="empty-card"><text class="serif">?</text></view>
+    <view class="empty-t">还没有技能卡</view>
+    <view class="empty-s">读完故事的一章，或打完一关练习，就能收集一张</view>
+    <view class="row center">
+      <view class="gbtn gold sm" hover-class="gbtn-down" data-url="/pages/stories/stories" bindtap="go">去看故事</view>
+      <view class="gbtn glass sm" hover-class="gbtn-down" data-url="/pages/route/route" bindtap="go">去练习</view>
+    </view>
+  </view>
 </view>

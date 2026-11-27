@@ -1,104 +1,90 @@
-<view class="home paper" bindtouchstart="unlock">
-  <view class="hero" style="padding-top:{{lay.capB + 18}}px;">
-    <image class="hero-bg" src="{{hero.bg}}" mode="aspectFill"></image>
-    <view class="hero-shade"></view>
-    <view class="hero-text">
-      <view class="brand">
-        <image class="brand-logo" src="/img/logo-icon.png" mode="aspectFill"></image>
-        <view class="brand-en">Overself</view>
-        <view class="seal"><text>修</text><text>炼</text></view>
-      </view>
-      <view class="hero-h1">MBTI <text class="grad">性格修炼手册</text></view>
-      <view class="hero-lead"><view>测出你的 MBTI，</view><view>体验另一面，解锁另一个你。</view></view>
-      <view class="hero-sub">测试告诉你「你是哪一型」。在这本修炼手册里，你先以同型的角色走进一个真实故事，再切到相反类型的人身上，把同一件事重新经历一遍。</view>
-      <view wx:if="{{mine}}" class="hero-type" hover-class="pressed" data-url="/pages/quiz/quiz?view=result" bindtap="go">
-        <view class="ht-av" style="background:{{mine.soft}};"><image src="{{mine.av}}"></image></view>
-        <text>我的类型 <text class="b gold">{{mine.type}}</text> · {{mine.name}}</text><text class="ht-go">›</text>
-      </view>
-      <view class="hero-cta">
-        <view class="btn hero-main" hover-class="pressed" data-url="/pages/quiz/quiz" bindtap="go">{{mine ? '重新测一次' : '开始 MBTI 测试'}}</view>
-        <view wx:if="{{!mine}}" class="btn light" hover-class="pressed" data-url="/pages/story/story?id=campus&pov=B" bindtap="go">直接开始《汇演前三天》</view>
-        <view class="btn link" data-url="/pages/cards/cards" bindtap="go">我的技能卡（{{cardCount}}）</view>
-      </view>
-      <view wx:if="{{!mine}}" class="hero-note">60 题专业版约 8 分钟 · 也有 24 题快速版</view>
+<!-- 首页：游戏标题画面（横屏） -->
+<view class="scr night home {{lay.land ? '' : 'port'}}" style="{{lay.vars}}" bindtouchstart="unlock">
+  <image class="hero-bg" src="{{hero.bg}}" mode="aspectFill"></image>
+  <view class="hero-shade"></view>
+  <view class="stars-bg"></view>
+
+  <!-- 两位主角 -->
+  <view class="hero-chars">
+    <image wx:for="{{hero.chars}}" wx:key="index" class="hero-char c{{index}}" src="{{item}}"></image>
+  </view>
+
+  <!-- 左：标题、我的类型、主按钮 -->
+  <view class="hero-left">
+    <view class="brand rise">
+      <image class="brand-logo" src="/img/logo-icon.png" mode="aspectFill"></image>
+      <text class="brand-en">OVERSELF</text>
+      <view class="seal sm"><text>修</text><text>炼</text></view>
     </view>
-    <view class="hero-chars">
-      <image wx:for="{{hero.chars}}" wx:key="index" class="hero-char" src="{{item}}"></image>
+    <view class="title rise d1"><text class="t-mbti">MBTI</text><text class="t-main">性格修炼手册</text></view>
+    <view class="slogan rise d2">测出你的类型，再去体验另一面</view>
+
+    <view wx:if="{{mine}}" class="me rise d3" hover-class="pressed" data-url="/pages/quiz/quiz?view=result" bindtap="go">
+      <view class="me-av" style="background:{{mine.color}};"><image src="{{mine.av}}"></image></view>
+      <view class="me-txt"><text class="me-type">{{mine.type}}</text><text class="me-name">{{mine.name}}</text></view>
+      <text class="me-go">报告 ›</text>
+    </view>
+
+    <view class="cta rise d4">
+      <view class="gbtn gold big" hover-class="gbtn-down" data-url="{{cta.main.url}}" bindtap="go">
+        <view class="cta-col"><text class="cta-t">{{cta.main.text}}</text><text wx:if="{{cta.main.sub}}" class="cta-s">{{cta.main.sub}}</text></view>
+        <view class="shine"></view>
+      </view>
+      <view class="gbtn glass" hover-class="gbtn-down" data-url="{{cta.alt.url}}" bindtap="go">{{cta.alt.text}}</view>
     </view>
   </view>
 
-  <view class="wrap">
-    <view class="home-sec">
-      <view class="sec-title"><view class="sec-no">壹</view>三步：测 → 体验 → 解锁</view>
-      <view class="loop-step"><view class="loop-n">测</view><view class="ls-t">测出你的类型</view><view class="muted small">60 道陈述题、7 级同意程度，得到四个字母、每个维度的偏向百分比和完整的类型画像</view></view>
-      <view class="loop-step"><view class="loop-n">验</view><view class="ls-t">体验另一面</view><view class="muted small">在故事里先用你习惯的方式做选择，再切到相反类型的人身上，听见「对方听到的」</view></view>
-      <view class="loop-step"><view class="loop-n">解</view><view class="ls-t">解锁另一个你</view><view class="muted small">倒带重来，换一种做法；带走技能卡和本周小任务，把另一面也练出来</view></view>
-    </view>
-
-    <view class="home-sec">
-      <view class="sec-title"><view class="sec-no">贰</view>第一组解锁：T 与 F</view>
-      <view wx:for="{{sides}}" wx:key="index" class="side-card" style="border-top-color:{{item.c}};">
-        <view class="side-av" style="background:{{item.tint}};"><image src="{{item.av}}"></image></view>
-        <view class="side-info">
-          <view class="side-who" style="color:{{item.c}};">{{item.who}}</view>
-          <view class="side-pain">{{item.pain}}</view>
-          <view class="side-grow" style="color:{{item.c}};">→ {{item.grow}}</view>
-          <view class="muted small">{{item.how}}</view>
-        </view>
-      </view>
-      <view class="muted small center note">字母只说明你更常用哪一面。T 型的人也有感受，F 型的人也会讲道理——解锁，是把不常用的那一面也练出来。</view>
-    </view>
-
-    <view class="home-sec">
-      <view class="sec-title"><view class="sec-no">叁</view>每一章，都是同一个循环</view>
-      <view class="loop-grid">
-        <view class="loop-step"><view class="loop-n">1</view><view class="ls-t">经历</view><view class="muted small">以和你同型的角色，用习惯的方式做选择</view></view>
-        <view class="loop-step"><view class="loop-n">2</view><view class="ls-t">镜面</view><view class="muted small">切到相反类型的人身上，听见「对方听到的」</view></view>
-        <view class="loop-step"><view class="loop-n">3</view><view class="ls-t">倒带</view><view class="muted small">回到那一刻，换一种做法</view></view>
-        <view class="loop-step"><view class="loop-n">4</view><view class="ls-t">复盘</view><view class="muted small">看见自己的习惯，带走一个小任务</view></view>
-      </view>
-    </view>
-
-    <view class="home-sec">
-      <view class="sec-title"><view class="sec-no">肆</view>故事 · 每个角色都有自己的 MBTI</view>
-      <view wx:for="{{stories}}" wx:key="id" wx:for-item="st" class="story-card">
-        <view class="story-cover">
-          <image class="cover-bg" src="{{st.cover}}" mode="aspectFill"></image>
-          <view class="cover-chars"><image wx:for="{{st.chars}}" wx:key="index" class="cover-char" src="{{item}}"></image></view>
-          <view wx:if="{{st.badge}}" class="cover-badge">推荐首玩</view>
-        </view>
-        <view class="story-info">
-          <view class="tag">{{st.tag}}</view>
-          <view class="h2">{{st.title}}</view>
-          <view class="muted blurb">{{st.blurb}}</view>
-          <view class="story-actions">
-            <view wx:if="{{st.resume}}" class="btn sm" hover-class="pressed" data-url="/pages/story/story?id={{st.id}}&act=resume" bindtap="go">{{st.resume}}</view>
-            <view wx:for="{{st.povs}}" wx:key="p" class="btn ghost sm" style="border-color:{{item.color}};color:{{item.color}};" hover-class="pressed" data-url="/pages/story/story?id={{st.id}}&pov={{item.p}}" bindtap="go">{{item.text}}</view>
-            <view class="btn plain sm" hover-class="pressed" data-url="/pages/story/story?id={{st.id}}&act=toc" bindtap="go">☰ 章节目录</view>
-          </view>
-        </view>
-      </view>
-    </view>
-
-    <view class="home-sec">
-      <view class="sec-title"><view class="sec-no">伍</view>日常练习</view>
-      <view wx:for="{{routes}}" wx:key="id" class="card route-card" style="border-left-color:{{item.color}};" hover-class="pressed" data-url="/pages/route/route?id={{item.id}}" bindtap="go">
-        <view class="rtag" style="background:{{item.tint}};color:{{item.color}};">{{item.dir}}</view>
-        <view class="h2">{{item.title}}</view>
-        <view class="muted">{{item.subtitle}}</view>
-        <view class="muted small dots">{{item.info}}</view>
-      </view>
-    </view>
-
-    <view class="home-sec">
-      <view class="sec-title"><view class="sec-no">陆</view>更多维度的解锁 · 即将上线</view>
-      <view class="coming-grid">
-        <view wx:for="{{coming}}" wx:key="index" class="coming-chip"><text class="b">{{item.title}}</text><text class="s">{{item.desc}}</text></view>
-      </view>
-    </view>
-
-    <view class="muted small center foot">MBTI 是理解自己的一种语言，不是给人定性的标签，也不是心理诊断。每个人都同时拥有两面，只是习惯用其中一面更多。</view>
+  <!-- 左下：今日一练 -->
+  <view class="daily rise d5" hover-class="pressed" bindtap="openDaily">
+    <view class="daily-k"><text>今日</text><text>一练</text></view>
+    <view class="daily-t">{{daily.text}}</view>
+    <view class="daily-s {{daily.done ? 'on' : ''}}">{{daily.done ? '✓ ' + daily.streak + ' 天' : '打卡'}}</view>
   </view>
 
-  <view class="mute" style="bottom:{{lay.safeB + 16}}px;" catchtap="onMute">{{muted ? '🔇' : '🔊'}}</view>
+  <!-- 右：菜单 -->
+  <view class="menu">
+    <view wx:for="{{tiles}}" wx:key="k" class="tile rise d{{index + 2}}" hover-class="tile-down" data-url="{{item.url}}" bindtap="go">
+      <view class="tile-ic" style="background:{{item.c}};">{{item.icon}}</view>
+      <view class="tile-txt"><view class="tile-t">{{item.title}}</view><view class="tile-s">{{item.sub}}</view></view>
+      <view wx:if="{{item.dot}}" class="tile-dot"></view>
+      <text class="tile-go">›</text>
+    </view>
+    <view class="menu-foot">
+      <view class="ic-btn" catchtap="onMute">{{muted ? '🔇' : '🔊'}}</view>
+      <button class="ic-btn share-btn" open-type="share">分享</button>
+    </view>
+  </view>
+
+  <!-- 今日一练：翻开的卡片 -->
+  <view wx:if="{{dailyOpen}}" class="mask" catchtap="closeDaily">
+    <view class="modal sheet daily-card" catchtap="noop">
+      <view class="x-btn" catchtap="closeDaily">✕</view>
+      <view class="dc-head"><text class="kicker">今日一练 · {{daily.today}}</text></view>
+      <view wx:if="{{daily.title}}" class="dc-title serif">{{daily.title}}</view>
+      <view class="dc-text">{{daily.text}}</view>
+      <view class="dc-from">—— {{daily.from}}</view>
+      <view class="dc-foot">
+        <view class="dc-streak"><text class="b">{{daily.streak}}</text> 天连续 · 累计 {{daily.total}} 天</view>
+        <view class="gbtn sm {{daily.done ? 'cream' : 'gold'}}" hover-class="gbtn-down" bindtap="checkIn">{{daily.done ? '今天已打卡' : '我记住了 · 打卡'}}</view>
+      </view>
+      <view wx:if="{{daily.done}}" class="dc-stamp"><text>已</text><text>练</text></view>
+    </view>
+  </view>
+
+  <!-- 朋友邀请 -->
+  <view wx:if="{{invite}}" class="mask" catchtap="inviteClose">
+    <view class="modal invite" catchtap="noop" style="background:linear-gradient(135deg, {{invite.color}}, {{invite.deep}});">
+      <view class="inv-av"><image src="{{invite.av}}"></image></view>
+      <view class="inv-txt">
+        <view class="kicker">朋友邀请你来测</view>
+        <view class="inv-type">{{invite.t}}</view>
+        <view class="inv-name serif">{{invite.name}}</view>
+        <view class="inv-line">{{invite.tested ? '看看你们哪里一样、哪里相反。' : '测完就能和 TA 逐项对比。'}}</view>
+        <view class="inv-btns">
+          <view class="gbtn gold sm" hover-class="gbtn-down" bindtap="inviteGo">{{invite.tested ? '查看对比' : '开始测试'}}</view>
+          <view class="gbtn glass sm" hover-class="gbtn-down" bindtap="inviteClose">稍后</view>
+        </view>
+      </view>
+    </view>
+  </view>
 </view>

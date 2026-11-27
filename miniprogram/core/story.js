@@ -86,10 +86,18 @@ module.exports = function createStory(page, ui) {
     for (const k of Object.keys(fx)) {
       const d = fx[k];
       if (k === "temp") { const key = UI.pov === "A" ? "tempA" : "tempB"; G.v[key] = clamp(G.v[key] + d, 0, 100); }
-      else if (k === "rel") G.v.rel = clamp(G.v.rel + d, -50, 100);
+      else if (k === "rel") { G.v.rel = clamp(G.v.rel + d, -50, 100); relMemo(d); }
       else G.v[k] = clamp((G.v[k] || 0) + d, 0, 100);
     }
     paintMeters(true);
+  }
+  // 关系变化时左上角提示一下（互动剧的"TA 会记住这句话"）
+  function relMemo(d) {
+    if (!d || !UI || !UI.vn) return;
+    const who = POV[other(UI.pov)].short, label = ST.relLabel || "关系";
+    if (d >= 10) UI.vn.memo(`${who} 感觉被理解了`, "up");
+    else if (d <= -10) UI.vn.memo(`${who} 会记住这句话`, "down");
+    else UI.vn.memo(`${label} ${d > 0 ? "↑" : "↓"}`, d > 0 ? "up" : "down");
   }
   function setFlags(s) { s = val(s, G); if (s) Object.assign(G.f, s); }
 
@@ -488,11 +496,18 @@ module.exports = function createStory(page, ui) {
   async function chapterIntro(ch, tok) {
     AU.bgm("home");
     const s = G.start;
+    const [num, name] = ch.title.indexOf(" · ") > 0 ? ch.title.split(" · ") : ["", ch.title];
     await new Promise(go => showPage(firstBg(ch.seq || ch[s]), {
-      type: "intro", story: `《${ST.title}》 · ${ch.sub || ""}`, title: ch.title,
-      goals: ch.goal ? ["A", "B"].map(p => Object.assign(portrait(p), { who: `${POV[p].short}这一章要学会`, text: ch.goal[p] })) : null,
-      note: ch.noMirror ? `你将以${POV[s].name}的视角进入。` : `先以${POV[s].name}的视角经历，再从${POV[other(s)].name}的眼睛重看一遍，最后倒带。`,
-      go: { text: "开始", tap: go }
+      type: "intro", story: `《${ST.title}》`, num, name, sub: ch.sub || "", title: ch.title,
+      goals: ch.goal ? ["A", "B"].map(p => Object.assign(portrait(p), { who: `${POV[p].name} · ${POV[p].tag}`, text: ch.goal[p], me: p === s })) : null,
+      // 三个阶段的名词解释：只在有镜面的章节出现
+      steps: ch.noMirror || ch.seq ? null : [
+        { k: "经历", d: `以${POV[s].short}的方式`, c: POV[s].color },
+        { k: "镜面", d: `换到${POV[other(s)].short}眼里`, c: POV[other(s)].color },
+        { k: "倒带", d: "回到那一刻重来", c: "#e9b44c" }
+      ],
+      note: ch.noMirror || ch.seq ? `以${POV[s].name}的视角进入` : "",
+      go: { text: "开始这一章", tap: go }
     }));
     alive(tok);
   }
@@ -562,7 +577,7 @@ module.exports = function createStory(page, ui) {
         firstType: firstLive ? "" : imp[0].type,
         rw: lastRw ? { text: `「${lastRw.text}」`, type: `（${lastRw.type}）` } : null
       } : null,
-      cards: ["A", "B"].map(p => Object.assign(portrait(p), { who: `🎴 ${POV[p].name}的技能卡`, title: ch.cards[p].title, points: ch.cards[p].points })),
+      cards: ["A", "B"].map(p => Object.assign(portrait(p), { who: `${POV[p].name} · ${POV[p].tag}`, title: ch.cards[p].title, points: ch.cards[p].points })),
       task: ch.tasks[s],
       questions: ch.questions || [],
       qToggle: { tap: () => { qOpen = !qOpen; ui.set({ "view.qOpen": qOpen }); } },
@@ -583,7 +598,7 @@ module.exports = function createStory(page, ui) {
     }
     if (E.motif) { AU.bgm(null); AU.motif({ voices: E.motif, beatLen: 0.5 }); }
     await interstitial("title-it", `「${E.title}」`, E.text, null, 3200); alive(tok);
-    G.ended = E.id; save();
+    G.ended = E.id; save(); store.addEnding(ST.id, E.id);
     const retryCh = E.retry && ST.chapters.find(c => c.id === E.retry);
     return new Promise(r => showPage(UI.vn.bgId(), {
       type: "ending", story: `《${ST.title}》 · 结局`, title: `「${E.title}」`, text: E.text,
@@ -631,7 +646,7 @@ module.exports = function createStory(page, ui) {
       ui.drop("toc");
       ui.set({ toc: ui.strip({
         title: `《${ST.title}》`,
-        listH: Math.min(ST.chapters.length * 100 + 10, 460),
+        listH: Math.min(ST.chapters.length * 76 + 10, 460),
         close: { tap: close },
         povs: ["A", "B"].map(p => ({ c: p === pov ? "on" : "", color: POV[p].color, av: SVG.head(POV[p].char), text: `${POV[p].name}（${POV[p].tag}）`, tap: () => { pov = p; render(); } })),
         rows: ST.chapters.map((c, k) => {

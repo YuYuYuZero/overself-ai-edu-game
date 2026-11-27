@@ -74,6 +74,10 @@ window.AU = (function () {
     music_box() { [84, 88, 91].forEach((m, i) => tone(midi(m), { dur: 1.2, vol: 0.12, type: "triangle", at: i * 0.32 })); },
     card() { noise({ dur: 0.15, vol: 0.1, f0: 2000 }); [67, 71, 74].forEach((m, i) => tone(midi(m), { dur: 1, vol: 0.07, at: 0.1 + i * 0.07 })); },
     page_turn() { noise({ dur: 0.35, vol: 0.08, f0: 1500, f1: 4000, q: 0.7 }); },
+    // 界面音效（小程序 v5）：轻点、翻牌揭晓、盖章
+    ui_tap() { tone(1046, { dur: 0.06, vol: 0.06, type: "triangle", release: 0.05 }); },
+    flip_card() { noise({ dur: 0.22, vol: 0.06, f0: 3000, f1: 900, q: 0.8 }); tone(midi(79), { dur: 0.6, vol: 0.07, type: "triangle", at: 0.12 }); },
+    stamp() { tone(90, { dur: 0.25, vol: 0.28, attack: 0.003 }); noise({ dur: 0.12, vol: 0.08, f0: 900 }); },
     door_close() { tone(80, { dur: 0.3, vol: 0.25, attack: 0.003 }); noise({ dur: 0.2, vol: 0.08, f0: 400 }); },
     door_open() { noise({ dur: 0.5, vol: 0.06, f0: 600, f1: 1200 }); },
     call_bell() { [0, 0.5].forEach(t => tone(988, { dur: 0.4, vol: 0.12, at: t })); },

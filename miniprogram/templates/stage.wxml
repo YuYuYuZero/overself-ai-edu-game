@@ -1,4 +1,5 @@
-<!-- 视觉小说舞台（故事页、练习关页共用，<include> 进页面，直接读页面数据）。对应网页版 vn.js 的 DOM 结构。 -->
+<!-- 视觉小说舞台（故事页、练习关页共用，<include> 进页面，直接读页面数据）。对应网页版 vn.js 的 DOM 结构。
+     v5：对白 / 旁白逐字出现（每个字一个 text，animation-delay 排队；done = 立刻显示全文）；HUD 压成两行；关系提示 memo。 -->
 <view class="stage {{lay.land ? 'land' : ''}} {{vn.fx}} {{vn.crowd ? 'crowd' : ''}} {{panel ? 'has-panel' : ''}} {{hot ? 'hot' : ''}} {{veryHot ? 'very-hot' : ''}}"
   style="--top:{{hudB}}px;--sw:{{lay.sw}}px;--swc:{{lay.swc}}px;--safe-b:{{lay.safeB}}px;" bindtap="onStage">
   <image wx:if="{{vn.bg0}}" class="bg {{vn.bgOn === 0 ? 'on' : ''}}" src="{{vn.bg0}}" mode="aspectFill"></image>
@@ -18,7 +19,7 @@
   <view wx:for="{{[vn.place.k]}}" wx:key="*this" class="place {{vn.place.on ? 'on' : ''}}">{{vn.place.text}}</view>
 
   <view class="caption {{vn.cap.on ? 'on' : ''}} {{vn.cap.kind}}">
-    <view wx:for="{{[vn.cap.k]}}" wx:key="*this" class="txt"><text wx:for="{{vn.cap.s}}" wx:key="index" wx:for-item="sg" class="{{sg.c}}">{{sg.t}}</text></view>
+    <view wx:for="{{[vn.cap.k]}}" wx:key="*this" class="txt {{vn.cap.done ? 'done' : ''}}"><text wx:for="{{vn.cap.s}}" wx:key="index" wx:for-item="sg" class="ch {{sg.c}}" style="animation-delay:{{sg.d}}ms;">{{sg.t}}</text></view>
   </view>
 
   <view class="phone {{vn.phone.on ? 'on' : ''}}">
@@ -62,13 +63,16 @@
   <view class="dialog {{vn.dialog.on ? 'on' : ''}} {{vn.dialog.c}}">
     <view class="nameplate" style="{{vn.dialog.bg ? 'background:' + vn.dialog.bg : ''}}">{{vn.dialog.name}}</view>
     <view class="dtext {{vn.dialog.filtered ? 'filtered' : ''}} {{vn.dialog.replayed ? 'replayed' : ''}}">
-      <view wx:for="{{[vn.dialog.k]}}" wx:key="*this" class="txt"><text wx:for="{{vn.dialog.s}}" wx:key="index" wx:for-item="sg" class="{{sg.c}}">{{sg.t}}</text></view>
+      <view wx:for="{{[vn.dialog.k]}}" wx:key="*this" class="txt {{vn.dialog.done ? 'done' : ''}}"><text wx:for="{{vn.dialog.s}}" wx:key="index" wx:for-item="sg" class="ch {{sg.c}}" style="animation-delay:{{sg.d}}ms;">{{sg.t}}</text></view>
     </view>
   </view>
 
   <view wx:if="{{vn.reveal}}" class="reveal-card"><view class="rt">{{vn.reveal.title}}</view><view class="handwrite">{{vn.reveal.text}}</view></view>
 
   <view class="vignette"></view>
+
+  <!-- 关系提示 -->
+  <view wx:if="{{vn.memo}}" wx:for="{{[vn.memo.k]}}" wx:key="*this" class="memo {{vn.memo.kind}}"><text class="memo-ic">{{vn.memo.kind === 'down' ? '✎' : '♥'}}</text>{{vn.memo.text}}</view>
 
   <!-- 交互面板：普通面板贴在对话框上方；big 面板占满中间，可滚动 -->
   <view wx:if="{{panel}}" class="action-layer {{panel.big ? 'has-big' : ''}}" catchtap="noop">
@@ -78,28 +82,29 @@
     <view wx:else class="action"><include src="panel-blocks.wxml"/></view>
   </view>
 
-  <view wx:if="{{vn.adv}}" class="advance" catchtap="onAdv"><view class="btn adv">▼</view></view>
+  <view wx:if="{{vn.adv}}" class="advance" catchtap="onAdv"><view class="adv-ic">▼</view></view>
 
-  <!-- HUD：让开状态栏和右上角胶囊 -->
+  <!-- HUD：第一行 返回 / 章节名 / 视角 …… 目录 / 回看 / 自动 / 声音（右边让开胶囊）；第二行 进度条 + 数值 -->
   <view class="hud" catchtap="noop" style="padding-top:{{lay.capTop}}px;">
     <view class="hud-row" style="height:{{lay.capH}}px;margin-right:{{lay.capW}}px;">
-      <view class="hbtn" catchtap="onExit">‹ {{isStory ? '存档退出' : '退出本关'}}</view>
-      <view wx:if="{{isStory}}" class="hbtn" catchtap="onToc">☰ {{prog.pct}}</view>
-      <view class="hbtn" catchtap="onLog">回看</view>
-      <view class="hbtn" catchtap="onMute">{{muted ? '🔇' : '🔊'}}</view>
-      <view class="hbtn rot" catchtap="onRotate">{{lay.land ? '竖屏' : '横屏'}}</view>
-    </view>
-    <block wx:if="{{isStory}}"><include src="prog.wxml"/></block>
-    <view class="hud-row2">
+      <view class="hbtn back" catchtap="onExit">‹</view>
       <view class="hud-title">{{hud.title}}</view>
       <view class="pov-badge" style="background:{{hud.color}};">{{hud.pov}}<text wx:if="{{hud.phase}}" class="phase-tag">{{hud.phase}}</text></view>
+      <view class="hud-fill"></view>
+      <view wx:if="{{isStory}}" class="hbtn" catchtap="onToc">☰ {{prog.pct}}</view>
+      <view class="hbtn" catchtap="onLog">回看</view>
+      <view class="hbtn {{vn.auto ? 'on' : ''}}" catchtap="onAuto">{{vn.auto ? '自动中' : '自动'}}</view>
+      <view class="hbtn" catchtap="onMute">{{muted ? '🔇' : '🔊'}}</view>
     </view>
-    <view wx:if="{{meters.length}}" class="meters">
-      <view wx:for="{{meters}}" wx:key="k" class="meter {{pulse ? 'pulse' : ''}}">
-        <view class="lbl"><text>{{item.label}}</text><text>{{item.v}}</text></view>
-        <view class="bar"><view class="fill" style="width:{{item.v}}%;background:{{item.color}};"></view></view>
+    <view class="hud-row2">
+      <view wx:if="{{isStory}}" class="prog-wrap"><include src="prog.wxml"/></view>
+      <view wx:if="{{meters.length}}" class="meters">
+        <view wx:for="{{meters}}" wx:key="k" class="meter {{pulse ? 'pulse' : ''}}">
+          <view class="lbl"><text>{{item.label}}</text><text>{{item.v}}</text></view>
+          <view class="bar"><view class="fill" style="width:{{item.v}}%;background:{{item.color}};"></view></view>
+        </view>
+        <text wx:if="{{caught}}" class="caught">{{caught}}</text>
       </view>
-      <text wx:if="{{caught}}" class="caught">{{caught}}</text>
     </view>
   </view>
 

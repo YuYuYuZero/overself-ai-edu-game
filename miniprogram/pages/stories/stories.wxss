@@ -1,0 +1,107 @@
+/* 剧情故事：夜色书桌上摊开一本手册。书页 = 点阵纸；左页像画册里的插画（plate），右页是正文 */
+.bk-bg { position: absolute; top: -8%; left: -8%; width: 116%; height: 116%; filter: blur(14px) brightness(.42) saturate(1.2); animation: bgin .8s ease; }
+@keyframes bgin { from { opacity: 0; } }
+.bk-shade { position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: radial-gradient(ellipse 70% 80% at 50% 55%, rgba(255,214,150,.12), transparent 70%), linear-gradient(180deg, rgba(14,10,34,.35), rgba(14,10,34,.7)); }
+.nav-sub { color: rgba(255,255,255,.55); }
+
+.stage-row { position: absolute; left: var(--sl); right: var(--sr); top: calc(var(--cap-b) + 6px); bottom: 34px; display: flex; align-items: center; justify-content: center; gap: 10px; }
+.bk-arrow { flex-shrink: 0; width: 38px; height: 38px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 24px; color: #fff;
+  background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.24); padding-bottom: 3px; transition: opacity .3s, transform .1s; }
+.bk-arrow.off { opacity: 0; pointer-events: none; }
+.bk-arrow-down { transform: scale(.9); background: rgba(255,255,255,.22); }
+
+/* 书 */
+.book { position: relative; flex-shrink: 0; perspective: 2200px; }
+.board { position: absolute; top: -7px; bottom: -9px; left: -9px; right: -9px; border-radius: 14px;
+  background: linear-gradient(135deg, #3d2f7a, #261d52 60%, #1d1640); box-shadow: 0 26px 60px rgba(0,0,0,.55), inset 0 0 0 2px rgba(233,180,76,.35); }
+/* 书口：叠起来的纸边 */
+.edge { position: absolute; top: 2px; bottom: -4px; width: 8px; background: repeating-linear-gradient(0deg, #efe6d2 0, #efe6d2 2px, #d9ccb1 2px, #d9ccb1 3px); }
+.edge.l { left: -5px; border-radius: 6px 0 0 6px; }
+.edge.r { right: -5px; border-radius: 0 6px 6px 0; }
+.pg { position: absolute; top: 0; bottom: 0; width: 50%; overflow: hidden; }
+.pg-l { left: 0; }
+.pg-r { right: 0; }
+.pg.gone { visibility: hidden; }
+.spine { position: absolute; top: 0; bottom: 0; left: 50%; width: 2px; margin-left: -1px; background: rgba(60,40,20,.18); z-index: 30; pointer-events: none; }
+
+/* 叶片：绕书脊翻转 */
+.leaf { position: absolute; top: 0; bottom: 0; width: 50%; display: none; z-index: 20; transform-style: preserve-3d; -webkit-transform-style: preserve-3d; }
+.leaf-n { left: 50%; transform-origin: 0 50%; }
+.leaf-p { left: 0; transform-origin: 100% 50%; }
+.leaf .face { position: absolute; top: 0; left: 0; right: 0; bottom: 0; overflow: hidden; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.leaf .back { transform: rotateY(180deg); }
+.leaf.go { display: block; }
+.leaf-n.go { animation: flipN .72s cubic-bezier(.45,.05,.25,1) forwards; }
+.leaf-p.go { animation: flipP .72s cubic-bezier(.45,.05,.25,1) forwards; }
+@keyframes flipN { from { transform: rotateY(0); } to { transform: rotateY(-180deg); } }
+@keyframes flipP { from { transform: rotateY(0); } to { transform: rotateY(180deg); } }
+.shade { position: absolute; top: 0; left: 0; right: 0; bottom: 0; opacity: 0; pointer-events: none; background: linear-gradient(90deg, rgba(20,12,40,.9), rgba(20,12,40,.3)); }
+.leaf.go .shade { animation: shadeA .72s ease forwards; }
+@keyframes shadeA { 50% { opacity: .38; } 100% { opacity: 0; } }
+
+/* 纸页（左右页内容的底） */
+.pl, .pr { position: absolute; top: 0; left: 0; right: 0; bottom: 0; color: var(--ink); background-color: #fbf7ee;
+  background-image: radial-gradient(rgba(36,34,58,.07) 1px, transparent 1.3px); background-size: 16px 16px; }
+.pl { border-radius: 8px 0 0 8px; padding: 12px 14px 22px; display: flex; flex-direction: column; }
+.pr { border-radius: 0 8px 8px 0; padding: 14px 18px 22px 20px; display: flex; flex-direction: column; }
+/* 靠书脊一侧的阴影 */
+.pl::after, .pr::after { content: ""; position: absolute; top: 0; bottom: 0; width: 30px; pointer-events: none; }
+.pl::after { right: 0; background: linear-gradient(90deg, transparent, rgba(80,56,30,.16)); }
+.pr::after { left: 0; background: linear-gradient(270deg, transparent, rgba(80,56,30,.16)); }
+.folio { position: absolute; bottom: 6px; left: 0; right: 0; text-align: center; font-family: var(--serif); font-size: 10px; color: var(--muted); letter-spacing: 2px; }
+
+/* 左页：插画 */
+.plate { position: relative; flex: 1; border-radius: 6px; overflow: hidden; background: #2a2440; box-shadow: 0 0 0 1px rgba(36,34,58,.5), 0 0 0 4px #fbf7ee, 0 0 0 5px rgba(36,34,58,.22); }
+.plate-bg { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
+.plate-chars { position: absolute; left: 0; right: 0; bottom: 0; top: 10%; display: flex; justify-content: center; align-items: flex-end; overflow: hidden; }
+.plate-char { flex-shrink: 0; height: 128%; width: 67%; margin: 0 -12%; transform: translateY(22%); filter: drop-shadow(0 6px 10px rgba(0,0,0,.4)); }
+.plate-badge { position: absolute; top: 8px; left: 8px; background: #ffd776; color: #3a2400; font-size: 11px; font-weight: 700; padding: 2px 9px; border-radius: 999px; box-shadow: 0 2px 6px rgba(0,0,0,.25); }
+.plate-cap { margin-top: 10px; display: flex; align-items: baseline; gap: 8px; }
+.cap-no { font-family: var(--serif); font-size: 11px; color: #fff; background: var(--seal); padding: 1px 6px; border-radius: 4px; }
+.cap-title { font-family: var(--serif); font-weight: 900; font-size: 17px; letter-spacing: 1px; }
+
+/* 右页：正文 */
+.pr-tag { font-size: 11px; color: var(--muted); letter-spacing: 1px; }
+.pr-title { font-family: var(--serif); font-weight: 900; font-size: 22px; line-height: 1.25; margin: 2px 0 6px -6px; letter-spacing: 1px; }
+.pr-blurb { font-size: 12.5px; line-height: 1.7; color: var(--ink-2); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+.pr-blurb.sm { font-size: 12px; margin-top: auto; margin-bottom: 8px; }
+.pr-povs { margin-top: auto; display: flex; flex-direction: column; gap: 7px; }
+.pov { position: relative; display: flex; align-items: center; gap: 10px; padding: 5px 10px 5px 5px; border-radius: 12px; background: #fff; border: 1.5px solid; box-shadow: 0 3px 0 rgba(36,34,58,.08); transition: transform .1s; }
+.pov-down { transform: translateX(3px); background: #fffaf0; }
+.pov-av { flex-shrink: 0; width: 34px; height: 34px; border-radius: 50%; overflow: hidden; }
+.pov-av image { width: 100%; height: 100%; display: block; }
+.pov-txt { flex: 1; min-width: 0; }
+.pov-n { font-size: 14px; font-weight: 700; }
+.pov-t { font-size: 12px; font-weight: 900; letter-spacing: 1px; margin-left: 2px; }
+.pov-r { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pov-rec { flex-shrink: 0; font-size: 10px; font-weight: 700; color: #fff; background: var(--seal); padding: 1px 6px; border-radius: 4px; transform: rotate(-4deg); }
+.pov-go { font-size: 20px; font-weight: 700; }
+.pr-foot { margin-top: 9px; display: flex; align-items: center; gap: 8px; }
+.pr-stats { margin-left: auto; font-size: 11px; color: var(--muted); white-space: nowrap; }
+
+/* 下一册 */
+.soon-l { flex: 1; border-radius: 6px; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #fff;
+  background: linear-gradient(150deg, #3d2f7a, #1d1640); box-shadow: 0 0 0 4px #fbf7ee, 0 0 0 5px rgba(36,34,58,.22); }
+.soon-logo { width: 54px; height: 54px; border-radius: 14px; opacity: .9; }
+.soon-t { font-size: 26px; letter-spacing: 6px; margin-top: 10px; }
+.soon-s { font-size: 12px; opacity: .7; margin-top: 2px; }
+.soon-pairs { display: flex; gap: 10px; margin-top: 14px; font-weight: 900; letter-spacing: 1px; color: #ffd776; }
+.soon-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.soon-item { width: calc(50% - 3px); display: flex; align-items: center; gap: 6px; padding: 6px 8px; border-radius: 10px; background: #fff; border: 1px dashed #d8d1c4; }
+.si-k { font-size: 12px; font-weight: 900; color: var(--brand); white-space: nowrap; }
+.si-t { font-size: 12px; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* 第一次进来：提示可以拖 */
+.drag-hint { position: absolute; z-index: 40; right: 8%; bottom: 14%; display: flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px;
+  background: rgba(20,16,44,.82); color: #fff; font-size: 12px; pointer-events: none; animation: fadein .5s .8s both; }
+.dh-hand { font-size: 18px; animation: swipe 1.4s ease-in-out infinite; }
+@keyframes swipe { 0%, 100% { transform: translateX(10px); } 50% { transform: translateX(-12px); } }
+
+/* 页码点 */
+.dots { position: absolute; left: 0; right: 0; bottom: 5px; display: flex; justify-content: center; gap: 8px; }
+.dot-i { width: 22px; height: 18px; border-radius: 6px; display: flex; align-items: center; justify-content: center; font-family: var(--serif); font-size: 10px;
+  color: rgba(255,255,255,.45); background: rgba(255,255,255,.08); transition: all .25s; }
+.dot-i.on { width: 34px; color: #3a2400; background: #ffd776; font-weight: 900; }
+
+/* 竖屏兜底：书变成上下两页 */
+.shelf.port .bk-arrow { display: none; }

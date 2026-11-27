@@ -1,0 +1,59 @@
+<!-- 人格图鉴：16 张卡，两行 -->
+<view class="scr night gal {{lay.land ? '' : 'port'}}" style="{{lay.vars}}">
+  <view class="stars-bg"></view>
+  <view class="nav">
+    <view class="nav-back" bindtap="back">‹</view>
+    <view class="nav-title">人格图鉴</view>
+    <view class="got"><text class="b">{{got}}</text> / 16</view>
+    <view class="nav-fill"></view>
+    <view class="sexsw">
+      <text class="{{sex === 'f' ? 'on' : ''}}" data-s="f" bindtap="setSex">女</text><text class="{{sex === 'm' ? 'on' : ''}}" data-s="m" bindtap="setSex">男</text>
+    </view>
+  </view>
+
+  <view class="grid">
+    <view wx:for="{{cards}}" wx:key="t" class="gc {{item.has ? 'has' : 'lock'}} {{item.me ? 'me' : ''}} rise" style="animation-delay:{{index * 0.03}}s;{{item.has ? 'background:linear-gradient(160deg,' + item.color + ',' + item.deep + ');' : ''}}"
+      hover-class="gc-down" data-t="{{item.t}}" bindtap="tap">
+      <view class="gc-no">{{item.no}}</view>
+      <image class="gc-img" src="{{item.img}}" mode="aspectFill"></image>
+      <view class="gc-foot">
+        <view class="gc-t">{{item.t}}</view>
+        <view class="gc-n">{{item.name}}</view>
+      </view>
+      <view wx:if="{{item.badge}}" class="gc-badge {{item.me ? 'gold' : ''}}">{{item.badge}}</view>
+      <view wx:if="{{!item.has}}" class="gc-lock">?</view>
+      <view wx:if="{{item.has}}" class="gc-shine"></view>
+    </view>
+  </view>
+
+  <!-- 详情 -->
+  <view wx:if="{{open}}" class="mask" catchtap="close">
+    <view class="modal detail" catchtap="noop">
+      <view class="dt-card {{open.has ? '' : 'lock'}}" style="background:linear-gradient(160deg, {{open.color}}, {{open.deep}});">
+        <view class="dt-no">No.{{open.no}} · {{open.group}}</view>
+        <image class="dt-img" src="{{open.img}}" mode="aspectFill"></image>
+        <view class="dt-foot"><view class="dt-t">{{open.t}}</view><view class="dt-n serif">{{open.name}}</view></view>
+        <view class="gc-shine"></view>
+      </view>
+      <view class="dt-info sheet">
+        <view class="x-btn" catchtap="close">✕</view>
+        <view class="dt-tags"><text wx:for="{{open.tags}}" wx:key="*this" class="dt-tag" style="color:{{open.deep}};border-color:{{open.color}};">#{{item}}</text></view>
+        <view class="dt-line serif">「{{open.tagline}}」</view>
+        <view class="dt-cols">
+          <view class="dt-col"><view class="dt-h good">优势</view><view wx:for="{{open.strengths}}" wx:key="*this" class="dt-li">{{item}}</view></view>
+          <view class="dt-col"><view class="dt-h warn">盲点</view><view wx:for="{{open.blind}}" wx:key="*this" class="dt-li">{{item}}</view></view>
+        </view>
+        <view class="dt-meta">
+          <text>约 <text class="b">{{open.freq}}%</text> 的人是 {{open.t}}</text>
+          <text wx:if="{{open.rel}}" class="dt-rel">{{open.rel}}</text>
+        </view>
+        <view class="dt-how"><text class="dt-k">{{open.has ? '已收集' : '怎么收集'}}</text>{{open.how}}</view>
+        <view class="dt-acts">
+          <view wx:for="{{open.chars}}" wx:key="name" class="gbtn xs line" hover-class="gbtn-down" data-url="{{item.url}}" bindtap="goStory">《{{item.story}}》· {{item.name}}</view>
+          <view wx:if="{{!open.hasMine}}" class="gbtn xs solid" hover-class="gbtn-down" bindtap="test">测测我是哪一型</view>
+          <button wx:if="{{open.hasMine && !open.has && !open.chars.length}}" class="gbtn xs solid share-btn" open-type="share">邀请朋友来测</button>
+        </view>
+      </view>
+    </view>
+  </view>
+</view>

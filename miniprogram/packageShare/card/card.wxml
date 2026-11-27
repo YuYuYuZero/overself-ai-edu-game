@@ -1,13 +1,38 @@
-<view class="wrap paper">
-  <view class="tip muted small center">{{loading ? '正在生成你的 ' + type + ' 卡片…' : failed ? '生成失败，请返回重试' : '点图片可放大，长按可保存或转发'}}</view>
-  <image wx:if="{{img}}" class="poster" src="{{img}}" mode="widthFix" bindtap="preview" show-menu-by-longpress></image>
-  <view wx:elif="{{!failed}}" class="poster ph"></view>
-  <view class="acts">
-    <view class="btn" hover-class="pressed" bindtap="save">保存 / 分享图片</view>
-    <button class="btn ghost share-btn" open-type="share" hover-class="pressed">发给微信好友</button>
+<!-- 分享卡片（横屏）：左边预览，右边选样式与操作 -->
+<view class="scr night sc {{lay.land ? '' : 'port'}}" style="{{lay.vars}}">
+  <view class="stars-bg"></view>
+  <view class="nav">
+    <view class="nav-back" bindtap="back">‹</view>
+    <view class="nav-title">我的分享卡片</view>
   </view>
-  <view class="muted small center">想换成男生 / 女生形象，回到结果页切换后再生成</view>
-  <!-- 离屏画布：海报 750×1200、转发封面 500×400 -->
+
+  <view class="sc-body">
+    <view class="sc-stage">
+      <view class="sc-glow"></view>
+      <image wx:if="{{img}}" class="sc-img {{kind}}" src="{{img}}" mode="aspectFit" bindtap="preview" show-menu-by-longpress></image>
+      <view wx:else class="sc-ph"><text>{{failed ? '生成失败，请返回重试' : '正在绘制你的 ' + type + ' …'}}</text></view>
+    </view>
+
+    <view class="sc-side">
+      <view class="sc-type"><text class="sc-t">{{type}}</text><text class="sc-n serif">{{name}}</text></view>
+      <view class="sc-label">样式</view>
+      <view class="seg">
+        <view wx:for="{{kinds}}" wx:key="k" class="seg-i {{kind === item.k ? 'on' : ''}}" data-k="{{item.k}}" bindtap="setKind">{{item.t}}</view>
+      </view>
+      <view class="sc-label">形象</view>
+      <view class="seg">
+        <view class="seg-i {{sex === 'f' ? 'on' : ''}}" data-s="f" bindtap="setSex">女生</view>
+        <view class="seg-i {{sex === 'm' ? 'on' : ''}}" data-s="m" bindtap="setSex">男生</view>
+      </view>
+      <view class="sc-acts">
+        <view class="gbtn gold block {{img ? '' : 'dis'}}" hover-class="gbtn-down" bindtap="save">保存 / 分享图片</view>
+        <button class="gbtn glass block share-btn" open-type="share" hover-class="gbtn-down">发给好友 · 邀请对比</button>
+      </view>
+      <view class="sc-tip">点卡片可放大，长按也能保存</view>
+    </view>
+  </view>
+
+  <!-- 离屏画布：卡片 750×1200、转发封面 500×400 -->
   <canvas type="2d" id="poster" class="off" style="width:750px;height:1200px;"></canvas>
   <canvas type="2d" id="cover" class="off" style="width:500px;height:400px;"></canvas>
 </view>

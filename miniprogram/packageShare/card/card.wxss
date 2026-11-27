@@ -1,8 +1,24 @@
-.tip { margin: 6px 0 12px; }
-.poster { display: block; width: 100%; border-radius: 14px; box-shadow: 0 10px 30px rgba(36,34,58,.18); }
-.poster.ph { height: 0; padding-bottom: 160%; background: var(--paper-2); }
-.acts { display: flex; gap: 10px; margin: 16px 0 10px; }
-.acts .btn { flex: 1; }
-.share-btn { margin: 0; line-height: 1.35; font-size: 15px; padding: 11px 20px; border-radius: 999px; font-weight: normal; }
-.share-btn::after { border: 0; }
+/* 分享卡片（横屏） */
+.sc-body { position: absolute; top: calc(var(--cap-b) + 6px); bottom: calc(10px + var(--sb)); left: var(--sl); right: var(--sr); display: flex; align-items: center; justify-content: center; gap: 36px; }
+.sc-stage { position: relative; height: 100%; width: calc((var(--vh) - var(--cap-b) - 16px) * 0.625); flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
+.sc-glow { position: absolute; top: 10%; left: -30%; right: -30%; bottom: 10%; border-radius: 50%; background: radial-gradient(circle, rgba(140,110,255,.35), transparent 65%); }
+.sc-img { position: relative; width: 100%; height: 100%; border-radius: 12px; box-shadow: 0 20px 50px rgba(0,0,0,.55); animation: cardIn .6s cubic-bezier(.2,1.2,.4,1), float 6s ease-in-out .6s infinite; }
+@keyframes cardIn { from { opacity: 0; transform: perspective(800px) rotateY(-35deg) scale(.85); } }
+.sc-ph { position: relative; width: 100%; height: 100%; border-radius: 12px; background: rgba(255,255,255,.06); border: 1px dashed rgba(255,255,255,.2);
+  display: flex; align-items: center; justify-content: center; color: rgba(255,255,255,.6); font-size: 13px; animation: breathe 1.6s ease-in-out infinite; }
+
+.sc-side { width: 280px; display: flex; flex-direction: column; }
+.sc-type { display: flex; align-items: baseline; gap: 10px; color: #fff; }
+.sc-t { font-size: 32px; font-weight: 900; letter-spacing: 3px; color: #ffd776; }
+.sc-n { font-size: 16px; }
+.sc-label { font-size: 11px; letter-spacing: 2px; color: rgba(255,255,255,.5); margin: 12px 0 6px; }
+.seg { display: flex; padding: 3px; border-radius: 12px; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.12); }
+.seg-i { flex: 1; text-align: center; padding: 6px 0; border-radius: 9px; font-size: 13px; color: rgba(255,255,255,.7); }
+.seg-i.on { background: #fff; color: var(--ink); font-weight: 700; box-shadow: 0 3px 8px rgba(0,0,0,.25); }
+.sc-acts { display: flex; flex-direction: column; gap: 10px; margin-top: 18px; }
+.sc-acts .gbtn { width: 100%; }
+.sc-tip { margin-top: 10px; font-size: 11px; color: rgba(255,255,255,.45); text-align: center; }
 .off { position: fixed; left: -2000px; top: 0; }
+
+.sc.port .sc-body { flex-direction: column; gap: 14px; }
+.sc.port .sc-stage { height: 58%; width: auto; }

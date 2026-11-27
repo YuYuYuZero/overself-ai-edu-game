@@ -1,148 +1,197 @@
-// MBTI 测试（网页版 quiz-ui.js）：说明页 → 分页作答（7 级量表，可回上一页，自动存草稿）→ 结果页。
-// ?view=result 直接看上次的结果。题库、计分、16 型档案都在共享模块 quiz.js（env.MBTI）。
+// MBTI 测试（横屏）：说明 → 一屏一题（点一下自动翻到下一题，可回上一题，自动存草稿）→ 翻牌揭晓 → 结果（标签页）。
+// ?view=result 直接看上次的结果（&tab=vs&t=INFJ 打开和朋友的对比）；?vs=INFJ 从朋友邀请进来，测完直接对比。
+// 题库、计分、16 型档案都在共享模块 quiz.js（env.MBTI）。
 const env = require("../../shared/index.js");
 const store = require("../../core/store");
+const game = require("../../core/game");
 const SVG = require("../../core/svg");
 const AU = require("../../core/au");
+const lay = require("../../core/lay");
 
 const M = env.MBTI;
-// 7 个圆圈的大小（px），两端大、中间小
-const DOT = [44, 36, 28, 22, 28, 36, 44];
+// 7 个圆圈：两端大、中间小；左边绿（同意）右边紫（不同意）
+const DOTS = [40, 33, 27, 21, 27, 33, 40].map((size, i) => ({ i, size, v: M.SCALE[i].v, label: M.SCALE[i].label }));
+const PICK_MS = 260, FLIP_GAP = 560;
 
 Page({
-  data: { mode: "", intro: null, q: null, res: null },
+  data: { lay: {}, mode: "", intro: null, q: null, dots: DOTS, cheer: "", rv: null, res: null, tab: "dims", sex: "f", avatar: "", friends: [], vs: null },
 
   onLoad(q) {
+    this.setData({ lay: lay() });
+    this.vsT = q.vs && M.names[q.vs] ? q.vs : "";
     const mine = q.view === "result" && store.mbti();
-    if (mine) this.showResult(mine); else this.showIntro();
+    if (mine) this.showResult(mine, { tab: q.tab, vs: q.t });
+    else this.showIntro();
   },
+  onResize() { this.setData({ lay: lay() }); },
+  onUnload() { clearTimeout(this.t); (this.rvT || []).forEach(clearTimeout); },
 
-  // ---------- 说明页 ----------
+  // ---------- 说明 ----------
   showIntro() {
     const draft = store.quizDraft(), done = draft ? Object.keys(draft.answers || {}).length : 0;
-    wx.setNavigationBarTitle({ title: "MBTI 测试" });
     this.setData({
       mode: "intro",
       intro: {
-        dims: M.DIMS.map(d => { const D = M.dims[d]; return { name: D.name, a: `${d[0]} ${D[d[0]]}`, b: `${D[d[1]]} ${d[1]}`, desc: `${D[d[0] + "d"]}；或${D[d[1] + "d"]}` }; }),
-        draft: draft && done ? `继续上次的测试（已答 ${done} / ${M.MODES[draft.mode].n}）` : "",
+        terms: game.dimTerms(),
+        draft: draft && done && M.MODES[draft.mode] ? { text: `继续上次的测试`, sub: `已答 ${done} / ${M.MODES[draft.mode].n}`, pct: Math.round(done / M.MODES[draft.mode].n * 100) } : null,
         modes: [
-          { k: "full", rec: true, t: M.MODES.full.label, n: `${M.MODES.full.n} 题 · 约 ${M.MODES.full.minutes} 分钟`, d: "每个维度 15 题，结果更稳定，附偏好清晰度" },
-          { k: "quick", rec: false, t: M.MODES.quick.label, n: `${M.MODES.quick.n} 题 · 约 ${M.MODES.quick.minutes} 分钟`, d: "每个维度 6 题，先快速看一眼你的类型" }
-        ]
+          { k: "full", rec: true, t: "专业版", n: `${M.MODES.full.n} 题 · 约 ${M.MODES.full.minutes} 分钟`, d: "结果更稳，附偏好清晰度" },
+          { k: "quick", rec: false, t: "快速版", n: `${M.MODES.quick.n} 题 · 约 ${M.MODES.quick.minutes} 分钟`, d: "先快速看一眼" }
+        ],
+        vs: this.vsT ? { t: this.vsT, name: M.names[this.vsT] } : null
       }
     });
   },
-  startMode(e) { AU.unlock(); store.saveQuizDraft(null); this.begin(e.currentTarget.dataset.k); },
-  resume() { AU.unlock(); const d = store.quizDraft(); if (d) this.begin(d.mode, d); },
+  startMode(e) { AU.unlock(); AU.sfx("ui_tap"); store.saveQuizDraft(null); this.begin(e.currentTarget.dataset.k); },
+  resume() { AU.unlock(); AU.sfx("ui_tap"); const d = store.quizDraft(); if (d && M.MODES[d.mode]) this.begin(d.mode, d); },
 
-  // ---------- 作答 ----------
+  // ---------- 作答：一屏一题 ----------
   begin(mode, draft) {
     this.qmode = mode;
     this.items = M.items(mode);
-    this.per = M.MODES[mode].per;
-    this.pages = Math.ceil(this.items.length / this.per);
-    this.answers = (draft && draft.answers) || {};
-    this.page = draft ? Math.min(draft.page || 0, this.pages - 1) : 0;
-    wx.setNavigationBarTitle({ title: M.MODES[mode].label + "测试" });
-    this.renderPage(true);
+    this.answers = Object.assign({}, (draft && draft.answers) || {});
+    // 读草稿：回到第一道没答的题（兼容 v4 按页存的草稿）
+    const first = this.items.findIndex(x => this.answers[x.id] == null);
+    this.idx = first < 0 ? this.items.length - 1 : first;
+    this.lock = false;
+    this.renderQ("");
   },
-  saveDraft() { store.saveQuizDraft({ mode: this.qmode, answers: this.answers, page: this.page }); },
-  renderPage(top) {
-    const list = this.items.slice(this.page * this.per, this.page * this.per + this.per), A = this.answers;
-    const n = Object.keys(A).length;
+  saveDraft() { store.saveQuizDraft({ mode: this.qmode, answers: this.answers, idx: this.idx }); },
+  renderQ(dir) {
+    const it = this.items[this.idx], n = this.items.length, answered = Object.keys(this.answers).length;
+    const sel = this.answers[it.id];
     this.setData({
       mode: "quiz",
       q: {
-        label: `${M.MODES[this.qmode].label} · 第 ${this.page + 1} / ${this.pages} 页`, count: `已答 ${n} / ${this.items.length}`,
-        pct: n / this.items.length * 100, first: this.page === 0, last: this.page === this.pages - 1,
-        ready: list.every(x => A[x.id] != null),
-        items: list.map(x => ({
-          id: x.id, no: String(this.items.indexOf(x) + 1).padStart(2, "0"), text: x.text, done: A[x.id] != null,
-          dots: M.SCALE.map((s, i) => ({ v: s.v, i, size: DOT[i], on: A[x.id] === s.v }))
-        }))
+        id: it.id, k: `${it.id}-${dir}`, no: this.idx + 1, n, text: it.text, sel: sel == null ? 99 : sel, dir,
+        pct: (answered / n * 100).toFixed(1), answered, first: this.idx === 0, canFwd: sel != null && this.idx < n - 1,
+        label: M.MODES[this.qmode].label
       }
     });
-    if (top) wx.pageScrollTo({ scrollTop: 0, duration: 0 });
   },
   pick(e) {
-    AU.unlock();
-    const { id, v } = e.currentTarget.dataset;
-    this.answers[id] = +v;
+    if (this.lock) return;
+    AU.unlock(); AU.sfx("tick");
+    wx.vibrateShort && wx.vibrateShort({ type: "light" });
+    const v = +e.currentTarget.dataset.v, it = this.items[this.idx];
+    const before = Object.keys(this.answers).length, was = this.answers[it.id];
+    this.answers[it.id] = v;
     this.saveDraft();
-    this.renderPage(false);
-    // 自动滚到本页下一道没答的题
-    const next = this.data.q.items.find(x => !x.done);
-    setTimeout(() => wx.pageScrollTo({ selector: next ? `#q${next.id}` : "#qnav", offsetTop: -160, duration: 260 }), 80);
+    this.setData({ "q.sel": v });
+    this.lock = true;
+    clearTimeout(this.t);
+    this.t = setTimeout(() => {
+      this.lock = false;
+      if (this.idx < this.items.length - 1) {
+        this.idx++;
+        this.saveDraft();
+        this.renderQ("next");
+        if (was == null) this.milestone(before + 1);
+      } else if (Object.keys(this.answers).length >= this.items.length) this.finish();
+      else { this.idx = this.items.findIndex(x => this.answers[x.id] == null); this.renderQ("next"); }
+    }, PICK_MS);
   },
-  prev() { if (this.page > 0) { this.page--; this.saveDraft(); this.renderPage(true); } },
-  next() {
-    if (!this.data.q.ready) return wx.showToast({ title: "这一页还有题没答", icon: "none" });
-    if (this.page < this.pages - 1) { this.page++; this.saveDraft(); this.renderPage(true); return; }
+  milestone(done) {
+    const n = this.items.length, q = [Math.round(n / 4), Math.round(n / 2), Math.round(n * 3 / 4)].indexOf(done);
+    if (q < 0) return;
+    const text = ["已完成 1/4 · 凭第一反应就好", "过半了 · 想想平时的你", "只剩最后 1/4"][q];
+    this.setData({ cheer: text });
+    setTimeout(() => this.data.cheer === text && this.setData({ cheer: "" }), 1800);
+  },
+  prev() { if (this.lock || this.idx <= 0) return; this.idx--; this.saveDraft(); this.renderQ("prev"); },
+  fwd() { if (this.lock || !this.data.q.canFwd) return; this.idx++; this.saveDraft(); this.renderQ("next"); },
+  pause() { if (this.data.mode === "quiz") this.saveDraft(); this.showIntro(); },
+
+  finish() {
     const res = M.score(this.answers, this.qmode);
     store.saveQuizDraft(null);
     store.saveMbti(res);
-    this.showResult(res);
-    wx.pageScrollTo({ scrollTop: 0, duration: 0 });
+    this.showReveal(res);
   },
-  pause() { this.saveDraft(); this.showIntro(); },
+
+  // ---------- 翻牌揭晓 ----------
+  showReveal(res) {
+    this.result = res;
+    const g = M.groups[M.groupOf(res.type)];
+    this.setData({
+      mode: "reveal",
+      rv: { k: 0, done: false, type: res.type, name: M.names[res.type], color: g.color, deep: g.deep, group: g.name,
+        cards: M.dimRows(res).map(r => ({ letter: r.letter, name: r.letterName, dim: r.name, p: r.p })) }
+    });
+    (this.rvT || []).forEach(clearTimeout);
+    this.rvT = [1, 2, 3, 4].map(k => setTimeout(() => { AU.sfx("flip_card"); this.setData({ "rv.k": k }); }, 500 + k * FLIP_GAP));
+    this.rvT.push(setTimeout(() => { AU.sfx("good"); this.setData({ "rv.done": true }); }, 500 + 5 * FLIP_GAP));
+  },
+  toResult() { (this.rvT || []).forEach(clearTimeout); this.showResult(this.result, { vs: this.vsT }); },
 
   // ---------- 结果 ----------
-  showResult(res) {
+  showResult(res, opt = {}) {
     res = M.normalize(res);
     this.result = res;
     const type = res.type, gk = M.groupOf(type), g = M.groups[gk], prof = M.profiles[type], tf = type[2];
-    const main = M.complement[tf], rec = tf === "T" ? env.ROUTES.t2f : env.ROUTES.f2t;
-    // 在同一侧（T 或 F）的故事角色里，找和你字母重合最多的那一位
-    const cands = [];
-    for (const st of store.list()) for (const p of ["A", "B"]) {
-      const t = st.POV[p].tag;
-      if (t && t[2] === tf) cands.push({ st, p, t, same: t.split("").filter((c, k) => c === type[k]).length });
-    }
-    cands.sort((x, y) => y.same - x.same || x.st.order - y.st.order);
-    const best = cands[0], campus = cands.find(c => c.st.id === "campus");
-    wx.setNavigationBarTitle({ title: "我的 MBTI" });
+    const main = M.complement[tf], route = tf === "T" ? env.ROUTES.t2f : env.ROUTES.f2t;
+    const best = game.recommend(type), opp = M.opposite(type);
+    const friends = store.friends();
+    const tabs = [{ k: "dims", t: "四个维度" }, { k: "prof", t: "类型画像" }, { k: "unlock", t: "解锁另一面" }, { k: "vs", t: "和朋友比" }];
+    const tab = tabs.some(t => t.k === opt.tab) ? opt.tab : "dims";
     this.setData({
-      mode: "result",
+      mode: "result", tab, tabs,
       res: {
-        type, letters: type.split(""), name: M.names[type], g: { name: g.name, desc: g.desc, color: g.color, deep: g.deep, soft: g.soft },
-        tagline: prof.tagline, desc: prof.desc, strengths: prof.strengths, blind: prof.blind, growth: prof.growth,
+        type, letters: type.split(""), name: M.names[type], no: M.no(type), gk, g: { name: g.name, desc: g.desc, color: g.color, deep: g.deep, soft: g.soft },
+        tagline: prof.tagline, desc: prof.desc, strengths: prof.strengths, blind: prof.blind, growth: prof.growth, tags: M.tags[type], freq: M.freq[type],
         dims: M.dimRows(res).map(r => ({
-          name: r.name, a: `${r.an} ${r.a}`, b: `${r.b} ${r.bn}`, left: r.left, p: r.p, w: r.p - 50, letterName: r.letterName,
-          desc: r.desc, clar: `偏好${r.clarity.label}`, ck: r.clarity.k
+          name: r.name, a: r.a, an: r.an, b: r.b, bn: r.bn, left: r.left, p: r.p, w: r.p - 50, letter: r.letter, letterName: r.letterName,
+          short: game.dimShort(r.d, r.letter), clar: r.clarity.label, ck: r.clarity.k
         })),
-        color: rec.color, recTag: `现在就能玩 · ${tf} 解锁 ${main.to}`, unlockTitle: main.title, unlockDesc: main.desc,
+        unlock: { tag: `${tf} 解锁 ${main.to}`, title: main.title, desc: main.desc.split(" → ")[1] || main.desc, color: route.color },
+        opp: { t: opp, name: M.names[opp] },
         best: best ? {
-          text: `和你最像的角色是 ${best.st.POV[best.p].name}（${best.t}），和你有 ${best.same} 个字母相同。你会先以 TA 的身份经历，再切到相反类型的那个人身上。`,
-          btn: `从${best.st.POV[best.p].name}（${best.t}）开始《${best.st.title}》`, url: `/pages/story/story?id=${best.st.id}&pov=${best.p}`
+          name: best.st.POV[best.p].name, tag: best.t, story: best.st.title, same: best.same, color: best.st.POV[best.p].color,
+          av: SVG.head(best.st.POV[best.p].char, "smile"), url: `/pages/story/story?id=${best.st.id}&pov=${best.p}`
         } : null,
-        campus: campus && best && best.st.id !== "campus" ? `/pages/story/story?id=campus&pov=${campus.p}` : "",
-        route: { text: `日常练习：${rec.title}`, url: `/pages/route/route?id=${rec.id}` },
-        others: ["EI", "SN", "JP"].map(d => { const k = type[M.DIMS.indexOf(d)], c = M.complement[k]; return { title: `${k} 解锁 ${c.to} · ${c.title}`, desc: c.desc }; }),
-        termNote: M.TERM_NOTE,
-        modeNote: res.mode === "quick" ? "快速版（24 题）" : res.mode === "full" ? "专业版（60 题）" : "旧版测试（22 题）"
-      }
+        route: { title: route.title, url: `/pages/route/route?id=${route.id}` },
+        others: ["EI", "SN", "JP"].map(d => { const k = type[M.DIMS.indexOf(d)], c = M.complement[k]; return `${k}→${c.to} ${c.title}`; }),
+        modeNote: res.mode === "quick" ? "快速版 24 题" : res.mode === "full" ? "专业版 60 题" : "旧版 22 题",
+        freqNote: M.FREQ_NOTE
+      },
+      friends: friends.map(f => f.t),
+      vs: this.vsData(type, opt.vs || (friends[0] && friends[0].t))
     });
     this.paintAvatar();
+  },
+  vsData(type, t) {
+    if (!t || !M.names[t]) return null;
+    const g = M.groups[M.groupOf(t)], c = game.compare(type, t);
+    return { t, name: M.names[t], color: g.color, rows: c.rows, same: c.same, line: c.line };
   },
   paintAvatar() {
     const type = this.result.type, sex = store.avatarSex();
     this.setData({ sex, avatar: SVG.char(env.ART.typeChar(type, sex), type[0] === "E" ? "smile" : "normal", "idle") });
   },
-  setSex(e) { store.saveAvatarSex(e.currentTarget.dataset.s); this.paintAvatar(); },
-  shareCard() { AU.unlock(); wx.navigateTo({ url: "/packageShare/card/card" }); },
+  setSex(e) { AU.sfx("ui_tap"); store.saveAvatarSex(e.currentTarget.dataset.s); this.paintAvatar(); },
+  setTab(e) { AU.sfx("ui_tap"); this.setData({ tab: e.currentTarget.dataset.k }); },
+  pickVs(e) { this.setData({ vs: this.vsData(this.result.type, e.currentTarget.dataset.t) }); },
+  shareCard() { AU.unlock(); AU.sfx("ui_tap"); wx.navigateTo({ url: "/packageShare/card/card" }); },
+  gallery() { wx.navigateTo({ url: `/packageShare/gallery/gallery?t=${this.result.type}` }); },
 
-  // 从结果页开始故事 / 练习：替换掉测试页，退出后直接回首页（与网页版一致）
-  go(e) { AU.unlock(); wx.redirectTo({ url: e.currentTarget.dataset.url }); },
-  retest() { store.saveQuizDraft(null); this.showIntro(); wx.pageScrollTo({ scrollTop: 0, duration: 0 }); },
-  home() { wx.navigateBack({ fail: () => wx.reLaunch({ url: "/pages/index/index" }) }); },
+  // 从结果页开始故事 / 练习：替换掉测试页，退出后直接回首页
+  go(e) { AU.unlock(); AU.sfx("ui_tap"); wx.redirectTo({ url: e.currentTarget.dataset.url }); },
+  retest() { store.saveQuizDraft(null); this.showIntro(); },
+  back() {
+    if (this.data.mode === "quiz") return this.pause();
+    if (this.data.mode === "reveal") return this.toResult();
+    wx.navigateBack({ fail: () => wx.reLaunch({ url: "/pages/index/index" }) });
+  },
+  noop() {},
 
   onShareAppMessage() {
     const r = this.data.res;
-    return {
-      title: r && this.data.mode === "result" ? `我的 MBTI 是 ${r.type}（${r.name}），来测测你的另一面` : "MBTI 性格修炼手册：60 题专业测试，测出你的 MBTI",
-      path: "/pages/index/index"
-    };
+    return r && this.data.mode === "result"
+      ? { title: `我是 ${r.type}（${r.name}），测测你和我哪里一样、哪里相反`, path: `/pages/index/index?t=${r.type}` }
+      : { title: "MBTI 性格修炼手册：60 题专业测试，测出你的类型", path: "/pages/index/index" };
   },
-  onShareTimeline() { return { title: "MBTI 性格修炼手册：测出你的 MBTI，体验另一面" }; }
+  onShareTimeline() {
+    const r = this.data.res;
+    return { title: r ? `我是 ${r.type}，来测测你的 MBTI` : "MBTI 性格修炼手册：测出你的类型，再去体验另一面", query: r ? `t=${r.type}` : "" };
+  }
 });

@@ -203,7 +203,7 @@ window.QuizUI = (function () {
     for (const imgs of tries) {
       const k = 2, cv = el("canvas", { width: SC.W * k, height: SC.H * k });
       const ctx = cv.getContext("2d"); ctx.scale(k, k);
-      SC.poster(ctx, d, imgs);
+      SC.card(ctx, d, imgs);
       try { url = cv.toDataURL("image/png"); break; } catch (e) {}
     }
     if (!url) return alert("这个浏览器暂时生成不了分享卡片，可以直接截图结果页分享。");

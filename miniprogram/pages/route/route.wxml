@@ -1,13 +1,29 @@
-<view class="wrap paper" style="{{rv}}">
-  <view class="level-head"><view class="skill">{{r.dir}}</view><view class="h2">{{r.title}}</view></view>
-  <view class="muted">{{r.subtitle}}</view>
-  <view wx:for="{{levels}}" wx:key="i" class="card level-item" hover-class="pressed" data-i="{{item.i}}" bindtap="play">
-    <view>
-      <view class="muted small">{{item.n}}</view>
-      <view class="h3 lt">{{item.title}}</view>
-      <view class="small" style="color:{{r.color}};">{{item.skill}}</view>
-    </view>
-    <view class="stars"><text wx:for="{{item.stars}}" wx:key="index" wx:for-item="s" class="{{s}}">★</text></view>
+<!-- 日常练习：选关 -->
+<view class="scr night rt" style="{{lay.vars}}">
+  <view class="stars-bg"></view>
+  <view class="nav">
+    <view class="nav-back" bindtap="back">‹</view>
+    <view class="nav-title">日常练习</view>
+    <view class="nav-sub">每关 3 分钟</view>
   </view>
-  <view class="feedback info"><view class="ft">写给你</view>{{r.otherView}}</view>
+  <view class="rt-tabs">
+    <view wx:for="{{tabs}}" wx:key="id" class="rt-tab {{id === item.id ? 'on' : ''}}" style="{{id === item.id ? 'background:' + item.color + ';border-color:' + item.color : ''}}" data-id="{{item.id}}" bindtap="setTab">
+      <text class="rt-dir">{{item.dir}}</text><text class="rt-t">{{item.title}}</text><text class="rt-n">{{item.done}}/{{item.n}}</text>
+    </view>
+  </view>
+  <view class="rt-sub">{{r.subtitle}}</view>
+  <view class="lv-row">
+    <view wx:for="{{levels}}" wx:key="i" class="lv rise d{{index + 1}} {{item.done ? 'done' : ''}}" hover-class="lv-down" data-i="{{item.i}}" bindtap="play">
+      <view class="lv-top" style="background:linear-gradient(135deg, {{r.color}}, {{r.tint}});"><text class="lv-n serif">{{item.n}}</text><text class="lv-k">第 {{item.n}} 关</text></view>
+      <view class="lv-body">
+        <view class="lv-title serif">{{item.title}}</view>
+        <view class="lv-skill" style="color:{{r.color}};">{{item.skill}}</view>
+        <view class="lv-foot">
+          <view class="stars"><text wx:for="{{item.stars}}" wx:key="index" wx:for-item="s" class="{{s}}">★</text></view>
+          <text class="lv-go" style="background:{{r.color}};">{{item.done ? '再玩' : '开始'}}</text>
+        </view>
+        <view wx:if="{{item.card}}" class="lv-card">🎴 {{item.card}}</view>
+      </view>
+    </view>
+  </view>
 </view>

@@ -5,7 +5,8 @@ import { spawn } from "node:child_process";
 import { writeFileSync } from "node:fs";
 
 export const CHROME = process.env.CHROME || "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
-export const sleep = ms => new Promise(r => setTimeout(r, ms));
+// 和 tools/lib/mp-harness.mjs 一起用时，全局 setTimeout 是假时钟，这里要用真的
+export const sleep = ms => new Promise(r => (globalThis.__realSetTimeout || setTimeout)(r, ms));
 
 export async function launch({ width = 1280, height = 900, mobile = false, scale = 1 } = {}) {
   const port = 9400 + Math.floor(Math.random() * 500);

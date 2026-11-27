@@ -1,15 +1,32 @@
 // 视觉小说舞台（网页版 demo/vn.js 的小程序版）：背景 + 立绘 + 对话框 + 漫画旁白框 + 手机。
 // 接口与网页版一致（scene / line / narr / decode / coachCard …）；网页版改 DOM 的地方，这里改页面数据 vn.*，
 // 由 templates/stage.wxml 渲染。立绘图片放在 vn.img（key → data URI），立绘列表只引用 key，换表情、换焦点时不用重传图片。
+// v5：对白与旁白逐字打出（每个字一个 <text>，用 CSS animation-delay 排队，一次 setData）；字还没打完时点一下 = 立刻显示全文。
+//     自动播放：打开后，"▼ 继续"会在读完一句的时间后自己往下走（选项不会自动选）。memo：关系变化时左上角的小提示。
 const SVG = require("./svg");
 const T = require("./text");
+const AUTO_KEY = "overself.auto.v1";
+
+// 逐字：把 [{ t, c }] 拆成一个字一段，d = 这个字出现前的延迟（ms）。换行原样保留
+function typeSegs(segs, speed) {
+  const out = [];
+  let i = 0;
+  for (const sg of segs) for (const ch of Array.from(sg.t)) {
+    out.push({ t: ch, c: sg.c, d: ch === "\n" ? 0 : Math.round(i * speed) });
+    if (ch !== "\n" && ch !== " ") i++;
+  }
+  return { s: out, n: i };
+}
+// 每个字的间隔：短句 34ms，长句压到总共不超过 2.2 秒
+const speedOf = n => Math.max(14, Math.min(34, 2200 / Math.max(1, n)));
 
 function initial() {
   return {
     bg0: "", bg1: "", bgOn: 0, sprites: [], crowd: false, img: {},
     place: { on: false, text: "", k: 0 },
-    cap: { on: false, kind: "", k: 0, s: [] },
-    dialog: { on: false, c: "", name: "", bg: "", k: 0, s: [], filtered: false, replayed: false },
+    cap: { on: false, kind: "", k: 0, s: [], done: false },
+    dialog: { on: false, c: "", name: "", bg: "", k: 0, s: [], filtered: false, replayed: false, done: false },
+    memo: null, auto: false,
     phone: { on: false, head: "", msgs: [] },
     sigs: [], decodes: [], coach: [], board: null, reveal: null,
     fx: "", adv: false, log: null, logTo: ""
@@ -26,10 +43,12 @@ function mount(ui, opts) {
     img: {}, imgKey: new Map(), imgN: 0,
     dialog: { on: false }, cap: { on: false }, phone: { on: false, head: "", msgs: [] },
     sigs: [], decodes: [], coach: [], fx: {}, advCb: null, voiceCb: null, talkT: 0,
+    typeEnd: 0, typeLen: 0, typeT: 0, autoT: 0, memoT: 0, auto: false,
     timers: new Set()
   };
+  try { S.auto = !!wx.getStorageSync(AUTO_KEY); } catch (e) {}
   ui.drop("sig");
-  ui.set({ vn: initial() });
+  ui.set({ vn: Object.assign(initial(), { auto: S.auto }) });
 
   function later(fn, ms) { const t = setTimeout(() => { S.timers.delete(t); fn(); }, ms); S.timers.add(t); return t; }
   function cancel(t) { if (t) { clearTimeout(t); S.timers.delete(t); } }
@@ -133,12 +152,30 @@ function mount(ui, opts) {
     if (S.coach.length) { S.coach = []; ui.set({ "vn.coach": [] }); }
     if (S.decodes.length) { S.decodes = []; ui.set({ "vn.decodes": [] }); }
   }
+  // 开始打字：记下打完的时间，到点把 done 置上（之后再点就是"继续"）
+  function typing(which, n, speed) {
+    cancel(S.typeT);
+    S.typeLen = n;
+    S.typeEnd = Date.now() + n * speed + 150;
+    S.typeT = later(() => { S.typeEnd = 0; ui.set({ [`vn.${which}.done`]: true }); }, n * speed + 150);
+    S.typeWhich = which;
+  }
+  function finishTyping() {
+    if (!S.typeEnd) return false;
+    cancel(S.typeT); S.typeEnd = 0;
+    ui.set({ [`vn.${S.typeWhich}.done`]: true });
+    return true;
+  }
+  const isTyping = () => S.typeEnd > Date.now();
+
   function narr(html, kind) {
     clearTransient();
     S.dialog.on = false;
-    S.cap = { on: true, kind: kind || "", k: ++S.k, s: T.segs(html) };
+    const segs = T.segs(html), n = T.plain(html).length, speed = speedOf(n), ty = typeSegs(segs, speed);
+    S.cap = { on: true, kind: kind || "", k: ++S.k, s: ty.s, done: false };
     focus(null);
     ui.set({ "vn.dialog.on": false, "vn.cap": S.cap });
+    typing("cap", ty.n, speed);
     S.history.push(["", T.plain(html)]);
   }
   // who: "旁白" / "内心" / "你" / 角色名；o: { expr, call, chat, tag, group, kind, filtered, replayed, voice }
@@ -151,17 +188,19 @@ function mount(ui, opts) {
     const name = inner ? `${pov.name}（心里）` : me ? pov.name : who;
     if (S.phoneOn && !me && !inner) hidePhone();
     if (id) sprite(id, o.expr || null);
-    const len = T.plain(html).length;
-    focus(id, inner ? 0 : Math.min(3500, 300 + len * 90), o.call && !me && !inner);
+    const len = T.plain(html).length, speed = speedOf(len), ty = typeSegs(T.segs(html), speed);
+    // 嘴型跟着字走：打字的时间 + 一点余量
+    focus(id, inner ? 0 : Math.min(3500, 260 + ty.n * speed), o.call && !me && !inner);
     S.cap.on = false;
     S.dialog = {
-      on: true, k: ++S.k, s: T.segs(html),
+      on: true, k: ++S.k, s: ty.s, done: false,
       c: (inner ? " inner" : "") + (me ? " me" : "") + (o.call ? " call" : ""),
       name: name + (o.call && !me && !inner ? " · 📞" : "") + (o.tag ? ` · ${o.tag}` : ""),
       bg: id && id === pov.char ? (pov.color || "") : "",
       filtered: !!o.filtered, replayed: !!o.replayed
     };
     ui.set({ "vn.dialog": S.dialog, "vn.cap.on": false });
+    typing("dialog", ty.n, speed);
     S.history.push([name, T.plain(html)]);
   }
   function phoneMsg(who, html, o) {
@@ -195,6 +234,12 @@ function mount(ui, opts) {
   function coachCard(kind, title, text) {
     S.coach.push({ k: ++S.k, kind, title: title || "", text: text || "" });
     ui.set({ "vn.coach": S.coach });
+  }
+  // 关系变化提示（左上角，几秒后消失）：kind = up / down
+  function memo(text, kind) {
+    cancel(S.memoT);
+    ui.set({ "vn.memo": { k: ++S.k, text, kind: kind || "" } });
+    S.memoT = later(() => ui.set({ "vn.memo": null }), 2800);
   }
   function decode(text, inner) {
     S.decodes.push({ k: ++S.k, text, inner: inner || "" });
@@ -231,10 +276,31 @@ function mount(ui, opts) {
   function delSig(k) { S.sigs = S.sigs.filter(x => x.k !== k); ui.set({ "vn.sigs": S.sigs }); }
 
   // ---------- "▼ 继续"：点按钮或点舞台空白处 ----------
-  function setAdv(cb) { S.advCb = cb; ui.set({ "vn.adv": !!cb }); }
+  function setAdv(cb) {
+    S.advCb = cb;
+    ui.set({ "vn.adv": !!cb });
+    scheduleAuto();
+  }
+  // 自动播放：等字打完，再按句子长短留出阅读时间
+  function scheduleAuto() {
+    cancel(S.autoT); S.autoT = 0;
+    if (!S.auto || !S.advCb) return;
+    const wait = Math.max(0, S.typeEnd - Date.now()) + Math.min(3600, 900 + S.typeLen * 45);
+    S.autoT = later(() => { S.autoT = 0; if (S.advCb) { finishTyping(); S.advCb(); } }, wait);
+  }
+  function setAuto(on) {
+    S.auto = !!on;
+    try { wx.setStorageSync(AUTO_KEY, S.auto ? 1 : 0); } catch (e) {}
+    ui.set({ "vn.auto": S.auto });
+    scheduleAuto();
+  }
   function waitAdvance() { return new Promise(r => setAdv(() => { setAdv(null); r(); })); }
   function advance(fn) { setAdv(() => { setAdv(null); fn(); }); }
-  function tapAdvance() { if (S.advCb) S.advCb(); }
+  // 点一下：字没打完 → 先显示全文；打完了 → 继续
+  function tapAdvance() {
+    if (isTyping() && finishTyping()) { scheduleAuto(); return; }
+    if (S.advCb) S.advCb();
+  }
 
   // ---------- 语音条 ----------
   function waitVoice() { return new Promise(r => { S.voiceCb = () => { S.voiceCb = null; r(); }; }); }
@@ -252,11 +318,12 @@ function mount(ui, opts) {
     S.fx[name] = !!on;
     ui.set({ "vn.fx": Object.keys(S.fx).filter(k => S.fx[k]).join(" ") });
   }
-  function stop() { S.timers.forEach(clearTimeout); S.timers.clear(); S.advCb = null; S.voiceCb = null; }
+  function stop() { S.timers.forEach(clearTimeout); S.timers.clear(); S.advCb = null; S.voiceCb = null; S.typeEnd = 0; S.autoT = 0; }
 
   return {
-    setBg, setPlace, scene, sprite, hideCaption, removeChar, clearChars, setChars, focus, line, narr, decode, coachCard, hidePhone,
+    setBg, setPlace, scene, sprite, hideCaption, removeChar, clearChars, setChars, focus, line, narr, decode, coachCard, hidePhone, memo,
     showBacklog, hideBacklog, addSig, updSig, delSig, waitAdvance, advance, tapAdvance, waitVoice, tapVoice, voicePlaying,
+    setAuto, isAuto: () => S.auto, finishTyping,
     board, reveal, fx, stop, history: S.history, bgId: () => S.bgId, castOf
   };
 }

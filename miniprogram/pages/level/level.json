@@ -1,6 +1,4 @@
 {
-  "navigationStyle": "custom",
   "disableScroll": true,
-  "backgroundColor": "#111111",
-  "pageOrientation": "auto"
+  "backgroundColor": "#111111"
 }

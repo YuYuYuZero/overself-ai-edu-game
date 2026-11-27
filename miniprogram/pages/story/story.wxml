@@ -1,106 +1,125 @@
-<view class="root {{lay.land ? 'land' : ''}}" style="{{rv}}">
+<view class="root {{lay.land ? 'land' : 'port'}}" style="{{rv}}{{lay.vars}}">
   <block wx:if="{{mode === 'stage'}}"><include src="../../templates/stage.wxml"/></block>
 
   <!-- 舞台外的页面：章首、复盘、结局（背景铺一层虚化的场景） -->
   <block wx:if="{{mode === 'page'}}">
     <image wx:if="{{pageBg}}" class="page-bg" src="{{pageBg}}" mode="aspectFill"></image>
-    <view class="page-shade"></view>
-    <scroll-view wx:for="{{[pageK]}}" wx:key="*this" scroll-y class="page-scroll">
-      <view class="page" style="padding-top:{{lay.capB + 30}}px;padding-bottom:{{lay.safeB + 40}}px;">
-        <view wx:if="{{view.type === 'intro'}}" class="chapter-intro">
-          <view class="muted">{{view.story}}</view>
-          <view class="h1">{{view.title}}</view>
-          <view wx:if="{{view.goals}}" class="goal">
-            <view wx:for="{{view.goals}}" wx:key="index" class="goal-row">
-              <view class="portrait" style="border-color:{{item.color}};"><image src="{{item.av}}"></image></view>
-              <view class="goal-txt"><view class="b" style="color:{{item.color}};">{{item.who}}</view><view>{{item.text}}</view></view>
+    <view class="page-shade {{view.type}}"></view>
+    <scroll-view wx:for="{{[pageK]}}" wx:key="*this" scroll-y class="page-scroll" enhanced show-scrollbar="{{false}}">
+      <view class="page" style="padding-top:{{lay.capB + 10}}px;padding-bottom:{{lay.safeB + 12}}px;">
+
+        <!-- 章首：左边章名，右边两个人这一章要学会的 -->
+        <view wx:if="{{view.type === 'intro'}}" class="intro">
+          <view class="in-left">
+            <view class="in-story rise">{{view.story}}</view>
+            <view wx:if="{{view.num}}" class="in-num rise d1">{{view.num}}</view>
+            <view class="in-name serif rise d2">{{view.name}}</view>
+            <view class="in-sub rise d3"><view class="in-line"></view>{{view.sub}}</view>
+            <view wx:if="{{view.steps}}" class="steps rise d4">
+              <block wx:for="{{view.steps}}" wx:key="k">
+                <view class="step" style="border-color:{{item.c}};"><text class="st-k" style="color:{{item.c}};">{{item.k}}</text><text class="st-d">{{item.d}}</text></view>
+                <text wx:if="{{index < 2}}" class="st-arrow">›</text>
+              </block>
+            </view>
+            <view wx:if="{{view.note}}" class="in-note rise d4">{{view.note}}</view>
+            <view class="gbtn gold rise d5 in-go" hover-class="gbtn-down" data-id="{{view.go.id}}" catchtap="onTap">{{view.go.text}} ›</view>
+          </view>
+          <view wx:if="{{view.goals}}" class="in-right">
+            <view class="goal-k rise d2">这一章要学会</view>
+            <view wx:for="{{view.goals}}" wx:key="index" class="goal rise d{{index + 3}} {{item.me ? 'me' : ''}}" style="border-left-color:{{item.color}};">
+              <view class="portrait sm" style="border-color:{{item.color}};"><image src="{{item.av}}"></image></view>
+              <view class="goal-txt"><view class="goal-who" style="color:{{item.color}};">{{item.who}}<text wx:if="{{item.me}}" class="goal-me">你</text></view><view class="goal-t">{{item.text}}</view></view>
             </view>
           </view>
-          <view class="muted small p">{{view.note}}</view>
-          <view class="btn wide" hover-class="pressed" data-id="{{view.go.id}}" catchtap="onTap">{{view.go.text}}</view>
         </view>
 
-        <block wx:elif="{{view.type === 'review'}}">
-          <view class="card result"><view class="muted small">复盘</view><view class="h2">{{view.title}}</view></view>
-          <view wx:if="{{view.react}}" class="card">
-            <view class="muted small">你的自然反应</view>
-            <view wx:if="{{view.react.first}}" class="p">第一次：<text class="b">{{view.react.first.text}}</text><text class="muted">{{view.react.first.type}}</text></view>
-            <view wx:else class="p">第一次：{{view.react.firstType}}</view>
-            <view wx:if="{{view.react.rw}}" class="p">倒带后：<text class="b">{{view.react.rw.text}}</text><text class="muted">{{view.react.rw.type}}</text></view>
-            <view class="muted small p">第一次的反应没有对错——那是你习惯的方式。倒带后的选择，是你多出来的那一种。</view>
-          </view>
-          <view wx:for="{{view.cards}}" wx:key="index" class="card takeaway" style="border-left:5px solid {{item.color}};">
-            <view class="card-head">
-              <view class="portrait" style="border-color:{{item.color}};"><image src="{{item.av}}"></image></view>
-              <view><view class="muted small">{{item.who}}</view><view class="h3">{{item.title}}</view></view>
+        <!-- 复盘：左边反应与小任务，右边两张技能卡 -->
+        <view wx:elif="{{view.type === 'review'}}" class="review">
+          <view class="rv-left">
+            <view class="kicker light rise">复盘</view>
+            <view class="rv-title serif rise d1">{{view.title}}</view>
+            <view wx:if="{{view.react}}" class="react sheet rise d2">
+              <view class="re-row"><text class="re-k">第一次</text><text wx:if="{{view.react.first}}" class="re-v">{{view.react.first.text}}<text class="muted">{{view.react.first.type}}</text></text><text wx:else class="re-v">{{view.react.firstType}}</text></view>
+              <view wx:if="{{view.react.rw}}" class="re-row"><text class="re-k gold">倒带后</text><text class="re-v">{{view.react.rw.text}}<text class="muted">{{view.react.rw.type}}</text></text></view>
+              <view class="re-note">第一次是你习惯的方式，倒带后的是多出来的那一种。</view>
             </view>
-            <view class="ul"><view wx:for="{{item.points}}" wx:key="index" wx:for-item="pt" class="li">{{pt}}</view></view>
+            <view class="task rise d3"><view class="task-k">本周小任务</view><view class="task-t">{{view.task}}</view></view>
+            <view wx:if="{{view.questions.length}}" class="qs rise d4">
+              <view class="qs-h" data-id="{{view.qToggle.id}}" catchtap="onTap">{{view.qOpen ? '▾' : '▸'}} 讨论题（课堂 / 小组）</view>
+              <view wx:if="{{view.qOpen}}" class="qs-list"><view wx:for="{{view.questions}}" wx:key="index" class="qs-li">{{index + 1}}. {{item}}</view></view>
+            </view>
           </view>
-          <view class="feedback info"><view class="ft">📌 本周小任务</view>{{view.task}}</view>
-          <view wx:if="{{view.questions.length}}" class="card">
-            <view class="summary" data-id="{{view.qToggle.id}}" catchtap="onTap">{{view.qOpen ? '▾' : '▸'}} 讨论题（课堂 / 小组用）</view>
-            <view wx:if="{{view.qOpen}}" class="ol"><view wx:for="{{view.questions}}" wx:key="index" class="li">{{index + 1}}. {{item}}</view></view>
+          <view class="rv-right">
+            <view class="kicker light rise">获得技能卡</view>
+            <view class="skills">
+              <view wx:for="{{view.cards}}" wx:key="index" class="skill rise d{{index + 2}}">
+                <view class="sk-band" style="background:{{item.color}};"><view class="sk-av"><image src="{{item.av}}"></image></view><text class="sk-who">{{item.who}}</text></view>
+                <view class="sk-title serif">{{item.title}}</view>
+                <view wx:for="{{item.points}}" wx:key="index" wx:for-item="pt" class="sk-li">{{pt}}</view>
+              </view>
+            </view>
+            <view class="rv-go"><view class="gbtn gold" hover-class="gbtn-down" data-id="{{view.go.id}}" catchtap="onTap">{{view.go.text}}</view></view>
           </view>
-          <view class="row center"><view class="btn wide" hover-class="pressed" data-id="{{view.go.id}}" catchtap="onTap">{{view.go.text}}</view></view>
-        </block>
+        </view>
 
-        <block wx:elif="{{view.type === 'ending'}}">
-          <view class="card result ending">
-            <view class="muted small">{{view.story}}</view>
-            <view class="h1">{{view.title}}</view>
-            <view class="p">{{view.text}}</view>
-            <view class="ending-pair"><view wx:for="{{view.pair}}" wx:key="index" class="portrait big" style="border-color:{{item.color}};"><image src="{{item.av}}"></image></view></view>
+        <!-- 结局 -->
+        <view wx:elif="{{view.type === 'ending'}}" class="ending">
+          <view class="en-left">
+            <view class="kicker light rise">{{view.story}}</view>
+            <view class="en-title serif rise d1">{{view.title}}</view>
+            <view class="en-text rise d2">{{view.text}}</view>
+            <view class="en-pair rise d3"><view wx:for="{{view.pair}}" wx:key="index" class="portrait big" style="border-color:{{item.color}};"><image src="{{item.av}}"></image></view></view>
+            <view wx:if="{{view.closing}}" class="closing rise d4">{{view.closing}}</view>
           </view>
-          <view class="card">
-            <view class="muted small">这一路</view>
-            <view class="p">{{view.stats}}</view>
-            <view wx:if="{{view.finalMsg}}" class="p">你最后发出的消息：<text class="b">{{view.finalMsg}}</text></view>
+          <view class="en-right sheet rise d2">
+            <view class="en-k">这一路</view>
+            <view class="en-stats">{{view.stats}}</view>
+            <view wx:if="{{view.finalMsg}}" class="en-msg">你最后发出的消息：<text class="b">{{view.finalMsg}}</text></view>
+            <view class="en-k">收集的技能卡 · {{view.cards.length}}</view>
+            <view class="en-cards"><text wx:for="{{view.cards}}" wx:key="index" class="en-card">{{item.title}}</text></view>
+            <view class="end-btns"><view wx:for="{{view.btns}}" wx:key="index" class="{{item.c}}" hover-class="pressed" data-id="{{item.id}}" catchtap="onTap">{{item.text}}</view></view>
           </view>
-          <view class="card">
-            <view class="muted small">🎴 收集的技能卡（{{view.cards.length}}）</view>
-            <view class="ul"><view wx:for="{{view.cards}}" wx:key="index" class="li">{{item.title}}<text class="muted small">{{item.who}}</text></view></view>
-          </view>
-          <view class="card reveal"><view class="closing">{{view.closing}}</view></view>
-          <view class="end-btns"><view wx:for="{{view.btns}}" wx:key="index" class="{{item.c}}" hover-class="pressed" data-id="{{item.id}}" catchtap="onTap">{{item.text}}</view></view>
-        </block>
+        </view>
       </view>
     </scroll-view>
     <view class="page-bar" style="top:{{lay.capTop}}px;height:{{lay.capH}}px;margin-right:{{lay.capW}}px;">
-      <view class="hbtn" catchtap="onExit">‹ 存档退出</view>
+      <view class="hbtn back" catchtap="onExit">‹</view>
+      <view class="pb-prog"><include src="../../templates/prog.wxml"/></view>
       <view class="hbtn" catchtap="onToc">☰ 目录 {{prog.pct}}</view>
       <view class="hbtn" catchtap="onMute">{{muted ? '🔇' : '🔊'}}</view>
     </view>
-    <view class="page-prog" style="top:{{lay.capB + 8}}px;"><include src="../../templates/prog.wxml"/></view>
   </block>
 
   <!-- 转场：镜面、倒带、结局标题 / 关键旁白黑屏 -->
-  <view wx:if="{{inter}}" class="interstitial {{inter.cls}}"><view class="it">{{inter.title}}</view><view wx:if="{{inter.sub}}" class="is">{{inter.sub}}</view></view>
+  <view wx:if="{{inter}}" class="interstitial {{inter.cls}}">
+    <view class="it-half l"></view><view class="it-half r"></view>
+    <view class="it">{{inter.title}}</view><view wx:if="{{inter.sub}}" class="is">{{inter.sub}}</view>
+  </view>
   <view wx:if="{{tcard}}" class="title-card {{tcard.out ? 'out' : ''}}"><view class="tt">{{tcard.text}}</view></view>
 
-  <!-- 章节目录 -->
+  <!-- 章节目录：左边故事与视角，右边各章 -->
   <view wx:if="{{toc}}" class="toc" data-id="{{toc.close.id}}" catchtap="onTap">
     <view class="toc-card" catchtap="noop">
-      <view class="toc-head">
-        <view><view class="muted small">目录</view><text class="b toc-name">{{toc.title}}</text></view>
-        <view class="btn plain sm" data-id="{{toc.close.id}}" catchtap="onTap">关闭</view>
-      </view>
-      <view class="toc-pov">
-        <text class="muted small">视角</text>
+      <view class="toc-side">
+        <view class="kicker ink">目录</view>
+        <view class="toc-name serif">{{toc.title}}</view>
+        <view class="toc-k">视角</view>
         <view wx:for="{{toc.povs}}" wx:key="index" class="toc-pov-btn {{item.c}}" style="{{item.c ? 'border-color:' + item.color + ';color:' + item.color : ''}}" data-id="{{item.id}}" catchtap="onTap">
           <view class="pav-round"><image src="{{item.av}}"></image></view>{{item.text}}
         </view>
+        <view class="toc-note">玩过的章节，会恢复到你当时进入时的状态。</view>
+        <view class="gbtn xs line toc-close" data-id="{{toc.close.id}}" catchtap="onTap">关闭</view>
       </view>
-      <scroll-view scroll-y class="toc-list" style="height:{{toc.listH}}px;">
+      <scroll-view scroll-y class="toc-list">
         <view wx:for="{{toc.rows}}" wx:key="k" wx:for-item="r" class="toc-row {{r.cur ? 'cur' : ''}}">
           <image class="toc-thumb" src="{{r.thumb}}" mode="aspectFill"></image>
           <view class="toc-info">
             <view class="toc-title">{{r.title}}<text wx:if="{{r.cur}}" class="toc-now">当前</text></view>
-            <view class="muted small">{{r.sub}}</view>
-            <view class="toc-chips"><view wx:for="{{r.chips}}" wx:key="index" class="toc-chip {{item.c}}" data-id="{{item.id}}" catchtap="onTap">{{item.text}}</view></view>
+            <view class="toc-sub">{{r.sub}}</view>
           </view>
+          <view class="toc-chips"><view wx:for="{{r.chips}}" wx:key="index" class="toc-chip {{item.c}}" data-id="{{item.id}}" catchtap="onTap">{{item.text}}</view></view>
         </view>
       </scroll-view>
-      <view class="muted small toc-note">跳转后从所选位置开始。玩过的章节会恢复到你当时进入这一章的状态；没玩过的章节用默认状态。</view>
     </view>
   </view>
 </view>

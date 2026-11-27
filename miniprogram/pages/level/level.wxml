@@ -1,23 +1,26 @@
-<view class="root {{lay.land ? 'land' : ''}}" style="{{rv}}">
+<view class="root {{lay.land ? 'land' : ''}}" style="{{rv}}{{lay.vars}}">
   <block wx:if="{{mode === 'stage'}}"><include src="../../templates/stage.wxml"/></block>
 
-  <!-- 结算 -->
-  <scroll-view wx:if="{{mode === 'result'}}" scroll-y class="result-scroll">
-    <view class="wrap" style="padding-top:{{lay.capB + 8}}px;padding-bottom:{{lay.safeB + 40}}px;">
-      <view class="topbar"><view class="back" catchtap="onExit">‹ 关卡列表</view></view>
-      <view class="card result">
-        <view class="muted small">{{result.head}}</view>
-        <view class="big-stars"><text wx:for="{{result.stars}}" wx:key="index" class="{{item}}">★</text></view>
-        <view class="muted">{{result.got}}</view>
-        <view class="small meters-line">{{result.meters}}</view>
+  <!-- 结算（横屏两栏）：左 星级与数值，右 技能卡与按钮 -->
+  <view wx:if="{{mode === 'result'}}" class="scr night lv-result">
+    <view class="stars-bg"></view>
+    <view class="nav"><view class="nav-back" catchtap="onExit">‹</view><view class="nav-title">{{result.head}}</view></view>
+    <view class="lr-body">
+      <view class="lr-left">
+        <view class="kicker light">本关结算</view>
+        <view class="lr-stars"><text wx:for="{{result.stars}}" wx:key="index" class="lr-star {{item}}" style="animation-delay:{{index * 0.18}}s;">★</text></view>
+        <view class="lr-got">{{result.got}}</view>
+        <view class="lr-meters">{{result.meters}}</view>
+        <view class="lr-note">{{result.note}}</view>
       </view>
-      <view class="card takeaway" style="border-left:5px solid {{result.color}};">
-        <view class="muted small">🎴 获得技能卡</view>
-        <view class="h3">{{result.card.title}}</view>
-        <view class="ul"><view wx:for="{{result.card.points}}" wx:key="index" class="li">{{item}}</view></view>
+      <view class="lr-right">
+        <view class="lr-card rise" style="--c:{{result.color}};">
+          <view class="lc-band" style="background:{{result.color}};">获得技能卡</view>
+          <view class="lc-title serif">{{result.card.title}}</view>
+          <view wx:for="{{result.card.points}}" wx:key="index" class="lc-li">{{item}}</view>
+        </view>
+        <view class="lr-btns"><view wx:for="{{result.btns}}" wx:key="index" class="{{item.c}}" hover-class="pressed" data-id="{{item.id}}" catchtap="onTap">{{item.text}}</view></view>
       </view>
-      <view class="feedback info"><view class="ft">写给你</view>{{result.note}}</view>
-      <view class="row center"><view wx:for="{{result.btns}}" wx:key="index" class="{{item.c}}" hover-class="pressed" data-id="{{item.id}}" catchtap="onTap">{{item.text}}</view></view>
     </view>
-  </scroll-view>
+  </view>
 </view>

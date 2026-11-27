@@ -1,0 +1,110 @@
+<!-- 剧情故事：一本可以翻的书。L = 左页（插画），R = 右页（简介与视角） -->
+<wxs module="bk" src="./stories.wxs"></wxs>
+
+<template name="L">
+  <view class="pl">
+    <block wx:if="{{kind === 'story'}}">
+      <view class="plate">
+        <image class="plate-bg" src="{{cover}}" mode="aspectFill"></image>
+        <view class="plate-chars"><image wx:for="{{chars}}" wx:key="index" class="plate-char" src="{{item}}"></image></view>
+        <view wx:if="{{badge}}" class="plate-badge">{{badge}}</view>
+      </view>
+      <view class="plate-cap"><text class="cap-no">第{{no}}册</text><text class="cap-title">《{{title}}》</text></view>
+    </block>
+    <block wx:else>
+      <view class="soon-l">
+        <image class="soon-logo" src="/img/logo-icon.png" mode="aspectFit"></image>
+        <view class="soon-t serif">下一册</view>
+        <view class="soon-s">更多维度的解锁，正在写</view>
+        <view class="soon-pairs"><text>E↔I</text><text>S↔N</text><text>J↔P</text></view>
+      </view>
+    </block>
+    <view class="folio">— {{pageL}} —</view>
+  </view>
+</template>
+
+<template name="R">
+  <view class="pr">
+    <block wx:if="{{kind === 'story'}}">
+      <view class="pr-tag">{{tag}}</view>
+      <view class="pr-title">《{{title}}》</view>
+      <view class="pr-blurb">{{blurb}}</view>
+      <view class="pr-povs">
+        <view wx:for="{{povs}}" wx:key="p" class="pov" style="border-color:{{item.color}};" hover-class="pov-down" data-url="{{item.url}}" catchtap="go">
+          <view class="pov-av" style="background:{{item.color}};"><image src="{{item.av}}"></image></view>
+          <view class="pov-txt">
+            <view class="pov-n">从{{item.name}}开始 <text class="pov-t" style="color:{{item.color}};">{{item.tag}}</text></view>
+            <view class="pov-r">{{item.role}}</view>
+          </view>
+          <view wx:if="{{item.rec}}" class="pov-rec">像你</view>
+          <text class="pov-go" style="color:{{item.color}};">›</text>
+        </view>
+      </view>
+      <view class="pr-foot">
+        <view wx:if="{{resume}}" class="gbtn gold xs" hover-class="gbtn-down" data-url="{{resume.url}}" catchtap="go">{{resume.text}}</view>
+        <view class="gbtn line xs" hover-class="gbtn-down" data-url="{{toc}}" catchtap="go">☰ 章节</view>
+        <text class="pr-stats">{{stats}}</text>
+      </view>
+    </block>
+    <block wx:else>
+      <view class="pr-tag">即将上线</view>
+      <view class="pr-title">每一面，都可以练</view>
+      <view class="soon-list">
+        <view wx:for="{{items}}" wx:key="from" class="soon-item"><text class="si-k">{{item.from}}→{{item.to}}</text><text class="si-t">{{item.title}}</text></view>
+      </view>
+      <view class="pr-blurb sm">现在上线的是 T 与 F。其余三组正在写，写好会出现在这本书的后面。</view>
+    </block>
+    <view class="folio">— {{pageR}} —</view>
+  </view>
+</template>
+
+<view class="scr night shelf {{lay.land ? '' : 'port'}}" style="{{lay.vars}}">
+  <image wx:for="{{[i]}}" wx:key="*this" class="bk-bg" src="{{spreads[i].cover || spreads[0].cover}}" mode="aspectFill"></image>
+  <view class="bk-shade"></view>
+  <view class="stars-bg"></view>
+
+  <view class="nav">
+    <view class="nav-back" bindtap="back">‹</view>
+    <view class="nav-title">剧情故事</view>
+    <view class="nav-sub">每个角色都有自己的 MBTI</view>
+  </view>
+
+  <view class="stage-row">
+    <view class="bk-arrow {{i > 0 ? '' : 'off'}}" hover-class="bk-arrow-down" bindtap="prev">‹</view>
+
+    <view class="book" style="width:{{book.bw}}px;height:{{book.bh}}px;"
+      data-pw="{{book.pw}}" data-next="{{i < n - 1 ? 1 : 0}}" data-prev="{{i > 0 ? 1 : 0}}" data-busy="{{turn ? 1 : 0}}"
+      bindtouchstart="{{bk.ts}}" bindtouchmove="{{bk.tm}}" bindtouchend="{{bk.te}}" bindtouchcancel="{{bk.te}}"
+      change:k="{{bk.reset}}" k="{{k}}">
+      <view class="board"></view>
+      <view class="edge l"></view><view class="edge r"></view>
+      <block wx:for="{{[i + '-' + k]}}" wx:key="*this">
+        <!-- 下一层：翻页时露出来的那一页 -->
+        <view wx:if="{{i > 0}}" class="pg pg-l"><template is="L" data="{{...spreads[i - 1]}}"/></view>
+        <view wx:if="{{i < n - 1}}" class="pg pg-r"><template is="R" data="{{...spreads[i + 1]}}"/></view>
+        <!-- 当前对页 -->
+        <view class="pg pg-l cur-l {{turn === 'prev' ? 'gone' : ''}}"><template is="L" data="{{...spreads[i]}}"/></view>
+        <view class="pg pg-r cur-r {{turn === 'next' ? 'gone' : ''}}"><template is="R" data="{{...spreads[i]}}"/></view>
+        <!-- 叶片：正面是当前页，背面是翻过去后的那一页 -->
+        <view wx:if="{{i < n - 1}}" class="leaf leaf-n {{turn === 'next' ? 'go' : ''}}">
+          <view class="face front"><template is="R" data="{{...spreads[i]}}"/><view class="shade shade-n"></view></view>
+          <view class="face back"><template is="L" data="{{...spreads[i + 1]}}"/><view class="shade shade-n"></view></view>
+        </view>
+        <view wx:if="{{i > 0}}" class="leaf leaf-p {{turn === 'prev' ? 'go' : ''}}">
+          <view class="face front"><template is="L" data="{{...spreads[i]}}"/><view class="shade shade-p"></view></view>
+          <view class="face back"><template is="R" data="{{...spreads[i - 1]}}"/><view class="shade shade-p"></view></view>
+        </view>
+      </block>
+      <view class="spine"></view>
+      <view wx:if="{{hint}}" class="drag-hint"><text class="dh-hand">☚</text><text>拖动书页翻到下一个故事</text></view>
+    </view>
+
+    <view class="bk-arrow {{i < n - 1 ? '' : 'off'}}" hover-class="bk-arrow-down" bindtap="next">›</view>
+  </view>
+
+  <view class="dots">
+    <view wx:for="{{spreads}}" wx:key="index" class="dot-i {{index === i ? 'on' : ''}}" data-i="{{index}}" bindtap="jump">
+      <text>{{item.title ? item.no : '续'}}</text>
+    </view>
+  </view>
+</view>

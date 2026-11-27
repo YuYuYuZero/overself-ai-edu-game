@@ -1,4 +1,21 @@
-.level-head { margin: 6px 0 4px; }
-.level-head .skill { color: var(--route); font-size: 14px; }
-.level-item { display: flex; justify-content: space-between; align-items: center; }
-.lt { margin: 2px 0 4px; }
+.nav-sub { color: rgba(255,255,255,.55); }
+.rt-tabs { position: absolute; top: calc(var(--cap-b) + 10px); left: var(--sl); right: var(--sr); display: flex; gap: 10px; }
+.rt-tab { display: flex; align-items: baseline; gap: 8px; padding: 7px 16px; border-radius: 999px; border: 1.5px solid rgba(255,255,255,.22); color: rgba(255,255,255,.75); background: rgba(255,255,255,.06); }
+.rt-tab.on { color: #fff; box-shadow: 0 4px 0 rgba(0,0,0,.25), 0 8px 20px rgba(0,0,0,.3); }
+.rt-dir { font-size: 12px; font-weight: 900; letter-spacing: 1px; }
+.rt-t { font-family: var(--serif); font-weight: 900; font-size: 15px; }
+.rt-n { font-size: 11px; opacity: .7; }
+.rt-sub { position: absolute; top: calc(var(--cap-b) + 56px); left: var(--sl); right: var(--sr); font-size: 13px; color: rgba(255,255,255,.7); }
+.lv-row { position: absolute; top: calc(var(--cap-b) + 84px); bottom: calc(14px + var(--sb)); left: var(--sl); right: var(--sr); display: flex; gap: 14px; }
+.lv { flex: 1; min-width: 0; display: flex; flex-direction: column; border-radius: 18px; overflow: hidden; background: #fffdf6; color: var(--ink);
+  box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.5), 0 14px 30px rgba(0,0,0,.4); transition: transform .12s; }
+.lv-down { transform: translateY(-4px); }
+.lv-top { position: relative; height: 34%; min-height: 64px; color: #fff; display: flex; align-items: flex-end; justify-content: space-between; padding: 8px 14px; }
+.lv-n { font-size: 46px; line-height: 1; opacity: .9; }
+.lv-k { font-size: 12px; font-weight: 700; letter-spacing: 2px; opacity: .85; }
+.lv-body { flex: 1; display: flex; flex-direction: column; padding: 10px 14px 12px; }
+.lv-title { font-size: 18px; }
+.lv-skill { font-size: 12px; font-weight: 700; margin-top: 2px; }
+.lv-foot { margin-top: auto; display: flex; align-items: center; justify-content: space-between; }
+.lv-go { font-size: 13px; font-weight: 700; color: #fff; padding: 4px 16px; border-radius: 999px; box-shadow: 0 3px 0 rgba(0,0,0,.2); }
+.lv-card { font-size: 11px; color: var(--muted); margin-top: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

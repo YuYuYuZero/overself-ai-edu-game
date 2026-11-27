@@ -257,5 +257,20 @@ window.MBTI = (function () {
     P: { to: "J", title: "学会做计划", desc: "给随性、爱拖延的你 → 把最后一刻的冲刺，变成提前的安排" }
   };
 
-  return { DIMS, SCALE, ITEMS, MODES, items, dims, TERM_NOTE, clarity, score, normalize, dimRows, groups, groupOf, names, profiles, complement };
+  // 图鉴与分享卡用：卡牌编号（按 NT / NF / SJ / SP 排）、三个关键词、「另一面」（四个字母全部相反）
+  const ORDER = ["INTJ", "INTP", "ENTJ", "ENTP", "INFJ", "INFP", "ENFJ", "ENFP", "ISTJ", "ISFJ", "ESTJ", "ESFJ", "ISTP", "ISFP", "ESTP", "ESFP"];
+  const no = t => String(ORDER.indexOf(t) + 1).padStart(2, "0");
+  const tags = {
+    INTJ: ["远见", "独立", "策略家"], INTP: ["好奇", "逻辑控", "脑洞大"], ENTJ: ["果断", "掌舵者", "目标感"], ENTP: ["机智", "爱辩论", "点子多"],
+    INFJ: ["洞察", "理想", "有原则"], INFP: ["真诚", "想象力", "共情"], ENFJ: ["鼓舞人心", "引路人", "温暖"], ENFP: ["点子王", "热情", "自由"],
+    ISTJ: ["靠谱", "有条理", "说到做到"], ISFJ: ["细心", "温柔", "默默付出"], ESTJ: ["高效", "果断", "组织者"], ESFJ: ["热心", "周到", "粘合剂"],
+    ISTP: ["冷静", "动手派", "随机应变"], ISFP: ["审美", "温和", "活在当下"], ESTP: ["行动派", "敏捷", "敢闯"], ESFP: ["热情", "开心果", "感染力"]
+  };
+  const FLIP = { E: "I", I: "E", S: "N", N: "S", T: "F", F: "T", J: "P", P: "J" };
+  const opposite = t => t.split("").map(c => FLIP[c] || c).join("");
+  // 各类型在人群中的大致占比（%），供图鉴和分享卡展示「稀有度」。数字只是参考，不同样本差别很大
+  const freq = { ISTJ: 11.6, ISFJ: 13.8, INFJ: 1.5, INTJ: 2.1, ISTP: 5.4, ISFP: 8.8, INFP: 4.4, INTP: 3.3, ESTP: 4.3, ESFP: 8.5, ENFP: 8.1, ENTP: 3.2, ESTJ: 8.7, ESFJ: 12.3, ENFJ: 2.5, ENTJ: 1.8 };
+  const FREQ_NOTE = "占比参考 MBTI® 手册美国常模样本，仅供娱乐";
+
+  return { DIMS, SCALE, ITEMS, MODES, items, dims, TERM_NOTE, clarity, score, normalize, dimRows, groups, groupOf, names, profiles, complement, ORDER, no, tags, opposite, freq, FREQ_NOTE };
 })();

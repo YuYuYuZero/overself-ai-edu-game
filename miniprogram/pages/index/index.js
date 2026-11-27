@@ -1,63 +1,93 @@
-// 首页（网页版 game.js › home）：测 → 体验 → 解锁、T 与 F、三个故事、日常练习、更多维度预告。
+// 首页 = 游戏标题画面（横屏）：左边标题与主按钮，中间两位主角，右边菜单（故事 / 练习 / 图鉴 / 技能卡），左下今日一练。
+// 从朋友分享进来时带 ?t=ENFP：记下朋友的类型，弹出邀请。
 const env = require("../../shared/index.js");
 const AU = require("../../core/au");
 const SVG = require("../../core/svg");
 const store = require("../../core/store");
+const game = require("../../core/game");
 const lay = require("../../core/lay");
-const { mix } = require("../../core/color");
 
-const firstBg = st => {
-  const n = (st.chapters[0].seq || st.chapters[0][st.defaultStart || "A"] || []).find(x => x.bg);
-  return st.cover || (n && n.bg);
-};
+const M = env.MBTI;
 
 Page({
-  data: { lay: {}, muted: false, hero: {}, sides: [], mine: null, cardCount: 0, stories: [], routes: [], coming: [] },
+  data: { lay: {}, muted: false, hero: {}, mine: null, cta: null, tiles: [], daily: null, dailyOpen: false, invite: null, sum: {} },
 
-  onLoad() {
-    const M = env.MBTI;
+  onLoad(q) {
+    wx.showShareMenu && wx.showShareMenu({ menus: ["shareAppMessage", "shareTimeline"] });
     this.setData({
       lay: lay(),
-      hero: { bg: SVG.bg("classroom_evening"), chars: [SVG.char("chenyu", "normal"), SVG.char("xiaoman", "smile")] },
-      sides: [
-        { c: "#4a8fe0", tint: mix("#4a8fe0", .14), av: SVG.head("chenyu", "think"), who: "T 型（思考）的你", pain: "道理都对，却常常读不懂人心", grow: "解锁 F：读懂人心", how: "在讲道理之前，先看见对方的情绪、接住对方" },
-        { c: "#f07c5a", tint: mix("#f07c5a", .14), av: SVG.head("xiaoman", "think"), who: "F 型（情感）的你", pain: "感受很深，却容易被情绪带着走", grow: "解锁 T：冷静解题", how: "情绪是警报不是导航：先停一下，再把问题拆开解决" }
-      ],
-      coming: ["E", "I", "S", "N", "J", "P"].map(k => { const c = M.complement[k]; return { title: `${k} 解锁 ${c.to} · ${c.title}`, desc: c.desc.split(" → ")[0] }; })
+      hero: { bg: SVG.bg("classroom_evening"), chars: [SVG.char("chenyu", "normal", "idle"), SVG.char("xiaoman", "smile", "idle")] }
     });
+    const t = q && q.t && store.addFriend(q.t);
+    if (t) this.showInvite(t);
   },
+  onResize() { this.setData({ lay: lay() }); },
 
   onShow() {
     AU.bgm("home"); AU.amb(null); AU.heart(0);
-    const M = env.MBTI, mine = store.mbti(), progress = store.progress();
-    const stories = store.list().map(st => {
-      const saved = store.saved(st.id), P = st.POV;
-      return {
-        id: st.id, cover: SVG.bg(firstBg(st)), chars: ["A", "B"].map(p => SVG.char(P[p].char, "normal")),
-        badge: st.order === 1, tag: `${st.tag} · 约 ${st.minutes} 分钟`, title: `《${st.title}》`, blurb: st.blurb,
-        resume: saved ? `继续：${(st.chapters[saved.ch] || {}).title || ""}` : "",
-        povs: ["A", "B"].map(p => ({ p, color: P[p].color, text: `从${P[p].name}开始（${P[p].tag}）` }))
-      };
-    });
-    const routes = Object.values(env.ROUTES).map(r => ({
-      id: r.id, color: r.color, tint: mix(r.color, .15), dir: r.dir, title: r.title, subtitle: r.subtitle,
-      info: `${r.levels.length} 关 · 每关 3 分钟 · 已完成 ${r.levels.filter(l => progress.stars[l.id]).length}`
-    }));
+    const mine = store.mbti(), sum = game.summary();
+    const g = mine && M.groups[M.groupOf(mine.type)];
+    // 主按钮：没测过 → 开始测试；测过 → 继续上次的故事 / 开始推荐的故事
+    const resume = store.list().map(st => ({ st, g: store.saved(st.id) })).find(x => x.g && (x.g.ch > 0 || Object.keys(x.g.seen || {}).length));
+    const rec = mine && game.recommend(mine.type);
+    let cta;
+    if (!mine) cta = { main: { text: "开始 MBTI 测试", sub: "60 题 · 约 8 分钟", url: "/pages/quiz/quiz" }, alt: { text: "先看故事", url: "/pages/stories/stories" } };
+    else if (resume) cta = { main: { text: `继续《${resume.st.title}》`, sub: (resume.st.chapters[resume.g.ch] || {}).title || "", url: `/pages/story/story?id=${resume.st.id}&act=resume` }, alt: { text: "我的报告", url: "/pages/quiz/quiz?view=result" } };
+    else cta = { main: { text: rec ? `以 ${rec.st.POV[rec.p].name} 开始` : "开始故事", sub: rec ? `《${rec.st.title}》· 和你最像的角色` : "", url: rec ? `/pages/stories/stories?id=${rec.st.id}` : "/pages/stories/stories" }, alt: { text: "我的报告", url: "/pages/quiz/quiz?view=result" } };
+    const playing = resume ? `在读《${resume.st.title}》` : `${sum.stories} 个故事 · ${sum.endings} 个已完结`;
     this.setData({
-      muted: AU.isMuted(),
-      mine: mine ? (() => {
-        const g = M.groups[M.groupOf(mine.type)];
-        return { type: mine.type, name: M.names[mine.type], soft: g.soft, av: SVG.head(env.ART.typeChar(mine.type, store.avatarSex()), "smile") };
-      })() : null,
-      cardCount: Object.keys(progress.cards).length + store.storyCards().length,
-      stories, routes
+      muted: AU.isMuted(), sum, cta,
+      mine: mine ? { type: mine.type, name: M.names[mine.type], color: g.color, deep: g.deep, av: SVG.head(env.ART.typeChar(mine.type, store.avatarSex()), "smile") } : null,
+      tiles: [
+        { k: "story", icon: "书", title: "剧情故事", sub: playing, url: "/pages/stories/stories", c: "#f07c5a" },
+        { k: "practice", icon: "练", title: "日常练习", sub: `${sum.levelsDone} / ${sum.levels} 关 · ★ ${sum.stars}`, url: "/pages/route/route", c: "#3f86de" },
+        { k: "gallery", icon: "鉴", title: "人格图鉴", sub: `已收集 ${sum.collected} / 16`, url: "/packageShare/gallery/gallery", c: "#2e9a74", dot: sum.collected < 16 && !!mine },
+        { k: "cards", icon: "卡", title: "技能卡", sub: sum.cards ? `已获得 ${sum.cards} 张` : "完成一章就能收集", url: "/pages/cards/cards", c: "#e9b44c" }
+      ],
+      daily: game.dailyTask()
     });
   },
 
   unlock() { AU.unlock(); },
-  go(e) { AU.unlock(); wx.navigateTo({ url: e.currentTarget.dataset.url }); },
+  go(e) {
+    AU.unlock(); AU.sfx("ui_tap");
+    const url = e.currentTarget.dataset.url;
+    if (url) wx.navigateTo({ url });
+  },
   onMute() { AU.unlock(); AU.setMuted(!AU.isMuted()); this.setData({ muted: AU.isMuted() }); },
 
-  onShareAppMessage() { return { title: "MBTI 性格修炼手册：测出你的 MBTI，体验另一面，解锁另一个你", path: "/pages/index/index" }; },
-  onShareTimeline() { return { title: "MBTI 性格修炼手册：测出你的 MBTI，体验另一面，解锁另一个你" }; }
+  // ---------- 今日一练 ----------
+  openDaily() { AU.unlock(); AU.sfx("flip_card"); this.setData({ dailyOpen: true }); },
+  closeDaily() { this.setData({ dailyOpen: false }); },
+  checkIn() {
+    if (this.data.daily.done) return this.closeDaily();
+    AU.sfx("stamp");
+    wx.vibrateShort && wx.vibrateShort({ type: "light" });
+    this.setData({ daily: game.checkIn() });
+  },
+
+  // ---------- 朋友邀请 ----------
+  showInvite(t) {
+    const g = M.groups[M.groupOf(t)], mine = store.mbti();
+    this.setData({ invite: { t, name: M.names[t], tagline: M.profiles[t].tagline, color: g.color, deep: g.deep, tested: !!mine,
+      av: SVG.head(env.ART.typeChar(t, "f"), "smile") } });
+  },
+  inviteGo() {
+    const inv = this.data.invite;
+    this.setData({ invite: null });
+    AU.unlock();
+    wx.navigateTo({ url: inv.tested ? `/pages/quiz/quiz?view=result&tab=vs&t=${inv.t}` : `/pages/quiz/quiz?vs=${inv.t}` });
+  },
+  inviteClose() { this.setData({ invite: null }); },
+  noop() {},
+
+  onShareAppMessage() {
+    const mine = store.mbti();
+    return mine ? { title: `我是 ${mine.type}（${M.names[mine.type]}），测测你和我哪里一样、哪里相反`, path: `/pages/index/index?t=${mine.type}` }
+      : { title: "MBTI 性格修炼手册：测出你的类型，再去体验另一面", path: "/pages/index/index" };
+  },
+  onShareTimeline() {
+    const mine = store.mbti();
+    return { title: mine ? `我是 ${mine.type}，来测测你的 MBTI` : "MBTI 性格修炼手册：测出你的类型，再去体验另一面", query: mine ? `t=${mine.type}` : "" };
+  }
 });

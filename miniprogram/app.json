@@ -1,6 +1,7 @@
 {
   "pages": [
     "pages/index/index",
+    "pages/stories/stories",
     "pages/story/story",
     "pages/quiz/quiz",
     "pages/route/route",
@@ -8,11 +9,13 @@
     "pages/cards/cards"
   ],
   "window": {
-    "navigationBarBackgroundColor": "#f6f1e7",
-    "navigationBarTextStyle": "black",
+    "navigationStyle": "custom",
+    "pageOrientation": "landscape",
+    "navigationBarBackgroundColor": "#15122b",
+    "navigationBarTextStyle": "white",
     "navigationBarTitleText": "MBTI 性格修炼手册",
-    "backgroundColor": "#f6f1e7",
-    "backgroundTextStyle": "dark"
+    "backgroundColor": "#15122b",
+    "backgroundTextStyle": "light"
   },
   "style": "v2",
   "sitemapLocation": "sitemap.json",
@@ -22,12 +25,13 @@
       "root": "packageShare",
       "name": "share",
       "pages": [
-        "card/card"
+        "card/card",
+        "gallery/gallery"
       ]
     }
   ],
   "preloadRule": {
-    "pages/quiz/quiz": {
+    "pages/index/index": {
       "network": "all",
       "packages": [
         "share"

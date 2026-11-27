@@ -1,0 +1,62 @@
+// 拖动翻页（视图层 WXS，跟手不卡）：手指往左拖 → 右页（叶片 .leaf-n）绕书脊转过去；往右拖 → 左页（.leaf-p）翻回来。
+// 松手时转过 45° 就翻过去，否则弹回；动画收尾后由逻辑层 dragEnd 换页，并把 k + 1 让书页节点重建（清掉这里写的内联样式）。
+// 只能用 ES5：var、function，没有 setTimeout。
+var S = { x0: 0, y0: 0, dir: 0, a: 0, pw: 300, next: false, prev: false, busy: false };
+
+// dataset 里的值可能是数字也可能是字符串，统一按 "1" 判断
+function on(v) { return ("" + v) === "1"; }
+function leafOf(ins) { return ins.selectComponent(S.dir < 0 ? ".leaf-n" : ".leaf-p"); }
+
+function paint(ins, a, tr) {
+  var leaf = leafOf(ins);
+  if (leaf) leaf.setStyle({ display: "block", transform: "rotateY(" + a + "deg)", transition: tr || "none" });
+  var sh = ins.selectAllComponents(S.dir < 0 ? ".shade-n" : ".shade-p");
+  var o = Math.sin(Math.abs(a) * Math.PI / 180) * 0.38;
+  for (var i = 0; i < sh.length; i++) sh[i].setStyle({ opacity: o, transition: tr || "none" });
+}
+
+function begin(ins, dir) {
+  S.dir = dir;
+  var cur = ins.selectComponent(dir < 0 ? ".cur-r" : ".cur-l");
+  if (cur) cur.setStyle({ visibility: "hidden" });
+  paint(ins, 0, "");
+  ins.callMethod("dragStart", { dir: dir < 0 ? "next" : "prev" });
+}
+
+function ts(e, ins) {
+  var d = e.currentTarget.dataset;
+  if (S.busy || on(d.busy)) return;
+  var t = e.touches[0];
+  S.x0 = t.pageX; S.y0 = t.pageY; S.dir = 0; S.a = 0;
+  S.pw = (d.pw * 1) || 300; S.next = on(d.next); S.prev = on(d.prev);
+}
+
+function tm(e, ins) {
+  if (S.busy) return;
+  var t = e.touches[0], dx = t.pageX - S.x0;
+  if (!S.dir) {
+    if (Math.abs(t.pageY - S.y0) > Math.abs(dx)) return;
+    if (dx < -10 && S.next) begin(ins, -1);
+    else if (dx > 10 && S.prev) begin(ins, 1);
+    else return;
+  }
+  // 拖过一整页宽 ≈ 翻过 120°
+  var a = dx / S.pw * 120;
+  a = S.dir < 0 ? Math.max(-178, Math.min(0, a)) : Math.min(178, Math.max(0, a));
+  S.a = a;
+  paint(ins, a, "");
+}
+
+function te(e, ins) {
+  if (!S.dir || S.busy) { S.dir = 0; return; }
+  var commit = Math.abs(S.a) > 45;
+  S.busy = true;
+  paint(ins, commit ? (S.dir < 0 ? -180 : 180) : 0, "transform .34s ease-out, opacity .34s");
+  ins.callMethod("dragEnd", { dir: S.dir < 0 ? "next" : "prev", commit: commit });
+  S.dir = 0;
+}
+
+// 逻辑层换页后 k 变化：解锁下一次拖动
+function reset(nv, ov, ins) { S.busy = false; S.dir = 0; S.a = 0; }
+
+module.exports = { ts: ts, tm: tm, te: te, reset: reset };

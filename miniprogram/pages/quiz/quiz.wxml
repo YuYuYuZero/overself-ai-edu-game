@@ -1,122 +1,189 @@
-<view class="wrap paper">
-  <!-- 说明页 -->
-  <block wx:if="{{mode === 'intro'}}">
-    <view class="qi-kicker">MBTI 性格测试</view>
-    <view class="qi-title">了解你习惯用的那一面</view>
-    <view class="qi-lead">接下来是一些描述日常想法和做法的句子。读完每一句，选出它和你有多像——从「非常同意」到「非常不同意」共 7 级。</view>
-    <view class="qi-dims">
-      <view wx:for="{{intro.dims}}" wx:key="name" class="qi-dim">
-        <view class="qi-dim-n">{{item.name}}</view>
-        <view class="qi-dim-ab"><text class="ta">{{item.a}}</text><text class="muted"> · </text><text class="tb">{{item.b}}</text></view>
-        <view class="muted small">{{item.desc}}</view>
-      </view>
-    </view>
-    <view class="qi-tips">
-      <view class="li">凭第一反应作答，想想你<text class="b">平时</text>通常怎么做，而不是「应该」怎么做</view>
-      <view class="li">尽量少选中间的「说不准」，它不计入任何一边</view>
-      <view class="li">答案只保存在你的手机上，可以随时退出，下次接着答</view>
-    </view>
-    <view wx:if="{{intro.draft}}" class="btn wide" hover-class="pressed" bindtap="resume">{{intro.draft}}</view>
-    <view wx:for="{{intro.modes}}" wx:key="k" class="mode-card {{item.rec ? 'rec' : ''}}" hover-class="pressed" data-k="{{item.k}}" bindtap="startMode">
-      <view wx:if="{{item.rec}}" class="mode-rec">推荐</view>
-      <view class="mode-t">{{item.t}}</view>
-      <view class="mode-n">{{item.n}}</view>
-      <view class="muted small">{{item.d}}</view>
-    </view>
-    <view class="muted small center note">这是基于 MBTI 四维度理论的自评问卷，用于自我了解和成长练习，不是心理诊断，也不代表官方 MBTI® 测评。</view>
-  </block>
+<!-- MBTI 测试（横屏）：intro 说明 / quiz 一屏一题 / reveal 翻牌揭晓 / result 结果 -->
+<view class="scr night quiz {{lay.land ? '' : 'port'}} m-{{mode}}" style="{{lay.vars}}">
+  <view class="stars-bg"></view>
 
-  <!-- 作答 -->
-  <block wx:elif="{{mode === 'quiz'}}">
-    <view class="quiz-head">
+  <view class="nav">
+    <view class="nav-back" bindtap="back">‹</view>
+    <view class="nav-title">{{mode === 'result' ? '我的 MBTI' : mode === 'quiz' ? q.label + '测试' : mode === 'reveal' ? '揭晓' : 'MBTI 测试'}}</view>
+    <block wx:if="{{mode === 'quiz'}}">
       <view class="qbar"><view class="qbar-fill" style="width:{{q.pct}}%;"></view></view>
-      <view class="qmeta"><text>{{q.label}}</text><text>{{q.count}}</text></view>
-    </view>
-    <view wx:for="{{q.items}}" wx:key="id" id="q{{item.id}}" class="qi {{item.done ? 'done' : ''}}">
-      <view class="qi-text"><text class="qi-no">{{item.no}}</text>{{item.text}}</view>
-      <view class="scale">
-        <view class="sc-l">同意</view>
-        <view class="sc-dots">
-          <view wx:for="{{item.dots}}" wx:key="i" wx:for-item="d" class="dot d{{d.i}} {{d.on ? 'on' : ''}}" style="width:{{d.size}}px;height:{{d.size}}px;"
-            data-id="{{item.id}}" data-v="{{d.v}}" bindtap="pick"></view>
-        </view>
-        <view class="sc-r">不同意</view>
-      </view>
-    </view>
-    <view id="qnav" class="qnav">
-      <view wx:if="{{!q.first}}" class="btn plain" hover-class="pressed" bindtap="prev">‹ 上一页</view>
-      <view wx:else class="btn plain" hover-class="pressed" bindtap="pause">‹ 暂停</view>
-      <view class="btn {{q.ready ? '' : 'disabled'}}" hover-class="pressed" bindtap="next">{{q.last ? '查看结果 ✓' : '下一页 ›'}}</view>
-    </view>
-  </block>
+      <view class="qcount"><text class="b">{{q.no}}</text> / {{q.n}}</view>
+    </block>
+  </view>
 
-  <!-- 结果 -->
-  <block wx:elif="{{mode === 'result'}}">
-    <view class="result-hero" style="background:linear-gradient(135deg, {{res.g.color}}, {{res.g.deep}});">
-      <view class="rh-circle"></view>
-      <view class="rh-text">
-        <view class="rh-k">你的 MBTI 人格类型</view>
-        <view class="rh-type">{{res.type}}</view>
-        <view class="rh-name">{{res.name}}</view>
-        <view class="rh-group"><text class="b">{{res.g.name}}</text> · {{res.g.desc}}</view>
-        <view class="rh-tag">「{{res.tagline}}」</view>
-        <view class="rh-sex">
-          <view class="sx {{sex === 'f' ? 'on' : ''}}" style="{{sex === 'f' ? 'color:' + res.g.deep : ''}}" data-s="f" bindtap="setSex">女生形象</view>
-          <view class="sx {{sex === 'm' ? 'on' : ''}}" style="{{sex === 'm' ? 'color:' + res.g.deep : ''}}" data-s="m" bindtap="setSex">男生形象</view>
+  <!-- ======== 说明 ======== -->
+  <view wx:if="{{mode === 'intro'}}" class="intro">
+    <view class="sheet terms rise">
+      <view class="kicker ink">四个维度 · 八个字母</view>
+      <view class="term-grid">
+        <view wx:for="{{intro.terms}}" wx:key="d" class="term">
+          <view class="term-n">{{item.name}}</view>
+          <view class="term-row"><text class="tl t">{{item.a}}</text><text class="tn">{{item.an}}</text><text class="td">{{item.ad}}</text></view>
+          <view class="term-row"><text class="tl f">{{item.b}}</text><text class="tn">{{item.bn}}</text><text class="td">{{item.bd}}</text></view>
         </view>
       </view>
-      <view class="rh-char"><image src="{{avatar}}" mode="widthFix"></image></view>
+      <view class="terms-foot">凭第一反应，选<text class="b">平时的你</text>。自评问卷，不是心理诊断。</view>
     </view>
-    <view class="btn wide" style="background:{{res.g.color}};" hover-class="pressed" bindtap="shareCard">生成分享卡片</view>
 
-    <view class="card">
-      <view class="sec-title"><view class="sec-no">壹</view>四个维度</view>
-      <view wx:for="{{res.dims}}" wx:key="name" class="dim2">
-        <view class="dim2-head"><text class="b">{{item.name}}</text><text class="clar c{{item.ck}}">{{item.clar}}</text></view>
-        <view class="dim2-bar">
-          <text class="dim2-end {{item.left ? 'on' : ''}}">{{item.a}}</text>
-          <view class="dim2-track">
-            <view class="dim2-fill" style="{{item.left ? 'right' : 'left'}}:50%;width:{{item.w}}%;background:{{res.g.color}};"></view>
-            <view class="dim2-mid"></view>
+    <view class="modes">
+      <view wx:if="{{intro.vs}}" class="vs-banner rise">测完和朋友 <text class="b">{{intro.vs.t}}</text> 逐项对比</view>
+      <view wx:if="{{intro.draft}}" class="mode-card draft rise d1" hover-class="mode-down" bindtap="resume">
+        <view class="mc-t">{{intro.draft.text}}</view>
+        <view class="mc-bar"><view class="mc-fill" style="width:{{intro.draft.pct}}%;"></view></view>
+        <view class="mc-d">{{intro.draft.sub}}</view>
+      </view>
+      <view wx:for="{{intro.modes}}" wx:key="k" class="mode-card {{item.rec ? 'rec' : ''}} rise d{{index + 2}}" hover-class="mode-down" data-k="{{item.k}}" bindtap="startMode">
+        <view wx:if="{{item.rec}}" class="mc-rec">推荐</view>
+        <view class="mc-t serif">{{item.t}}</view>
+        <view class="mc-n">{{item.n}}</view>
+        <view class="mc-d">{{item.d}}</view>
+      </view>
+    </view>
+  </view>
+
+  <!-- ======== 一屏一题 ======== -->
+  <view wx:elif="{{mode === 'quiz'}}" class="ask">
+    <view class="deck">
+      <view class="ghost g1"></view><view class="ghost g2"></view>
+      <view wx:for="{{[q.k]}}" wx:key="*this" class="qcard sheet in-{{q.dir}}">
+        <view class="qno serif">Q{{q.no}}</view>
+        <view class="qtext">{{q.text}}</view>
+      </view>
+      <view wx:if="{{cheer}}" class="cheer">{{cheer}}</view>
+    </view>
+    <view class="scale">
+      <view class="sc-end agree">同意</view>
+      <view class="sc-dots">
+        <view wx:for="{{dots}}" wx:key="i" class="sc-hit" data-v="{{item.v}}" bindtap="pick">
+          <view class="dot d{{item.i}} {{q.sel === item.v ? 'on' : ''}}" style="width:{{item.size}}px;height:{{item.size}}px;"></view>
+        </view>
+      </view>
+      <view class="sc-end disagree">不同意</view>
+    </view>
+    <view class="ask-foot">
+      <view class="gbtn glass sm {{q.first ? 'dis' : ''}}" hover-class="gbtn-down" bindtap="prev">‹ 上一题</view>
+      <view class="ask-tip">{{q.sel === 0 ? '「说不准」不计入任何一边' : '点一下就会翻到下一题'}}</view>
+      <view class="gbtn glass sm {{q.canFwd ? '' : 'dis'}}" hover-class="gbtn-down" bindtap="fwd">下一题 ›</view>
+    </view>
+  </view>
+
+  <!-- ======== 翻牌揭晓 ======== -->
+  <view wx:elif="{{mode === 'reveal'}}" class="reveal">
+    <view class="rv-title serif">{{rv.done ? '你的类型是' : '正在揭晓…'}}</view>
+    <view class="rv-cards">
+      <view wx:for="{{rv.cards}}" wx:key="index" class="rv-card {{rv.k > index ? 'on' : ''}}">
+        <view class="rv-inner">
+          <view class="rv-face rv-front"><text class="rv-q">?</text><text class="rv-dim">{{item.dim}}</text></view>
+          <view class="rv-face rv-back" style="background:linear-gradient(160deg, {{rv.color}}, {{rv.deep}});">
+            <text class="rv-l">{{item.letter}}</text><text class="rv-n">{{item.name}}</text><text class="rv-p">{{item.p}}%</text>
           </view>
-          <text class="dim2-end r {{item.left ? '' : 'on'}}">{{item.b}}</text>
         </view>
-        <view class="dim2-desc"><text class="b" style="color:{{res.g.deep}};">{{item.p}}% {{item.letterName}}</text>　{{item.desc}}</view>
-      </view>
-      <view class="muted small p">百分比表示你在这一维上偏向哪一边、偏多少；50% 就是正中间。「偏好轻微」说明两种方式你都常用。{{res.termNote}}</view>
-    </view>
-
-    <view class="card">
-      <view class="sec-title"><view class="sec-no">贰</view>{{res.type}} 的画像</view>
-      <view class="lead-p">{{res.desc}}</view>
-      <view class="sw good"><view class="sw-t">你的优势</view><view class="ul"><view wx:for="{{res.strengths}}" wx:key="*this" class="li">{{item}}</view></view></view>
-      <view class="sw warn"><view class="sw-t">可能的盲点</view><view class="ul"><view wx:for="{{res.blind}}" wx:key="*this" class="li">{{item}}</view></view></view>
-    </view>
-
-    <view class="card unlock" style="border-left-color:{{res.color}};">
-      <view class="sec-title"><view class="sec-no">叁</view>你的解锁方向</view>
-      <view class="utag" style="color:{{res.color}};">{{res.recTag}}</view>
-      <view class="h2 serif">{{res.unlockTitle}}</view>
-      <view class="p">{{res.unlockDesc}}</view>
-      <view class="growth"><text class="b">成长建议　</text>{{res.growth}}</view>
-      <view wx:if="{{res.best}}" class="muted small p">{{res.best.text}}</view>
-      <view class="col">
-        <view wx:if="{{res.best}}" class="btn" style="background:{{res.color}};" hover-class="pressed" data-url="{{res.best.url}}" bindtap="go">{{res.best.btn}}</view>
-        <view wx:if="{{res.campus}}" class="btn ghost" style="color:{{res.color}};border-color:{{res.color}};" hover-class="pressed" data-url="{{res.campus}}" bindtap="go">或：推荐首玩《汇演前三天》</view>
-        <view class="btn plain" hover-class="pressed" data-url="{{res.route.url}}" bindtap="go">{{res.route.text}}</view>
       </view>
     </view>
+    <view class="rv-name {{rv.done ? 'on' : ''}}">
+      <text class="serif">{{rv.name}}</text><text class="rv-g" style="background:{{rv.color}};">{{rv.group}}</text>
+    </view>
+    <view class="rv-btns">
+      <view class="gbtn gold {{rv.done ? '' : 'dis'}}" hover-class="gbtn-down" bindtap="toResult">{{rv.done ? '查看完整报告' : '跳过动画'}}</view>
+    </view>
+  </view>
 
-    <view class="card">
-      <view class="sec-title"><view class="sec-no">肆</view>另外三个维度的解锁</view>
-      <view class="others">
-        <view wx:for="{{res.others}}" wx:key="index" class="coming-chip"><text class="b">{{item.title}}</text><text class="s">{{item.desc}}</text><view><text class="soon">即将上线</text></view></view>
+  <!-- ======== 结果 ======== -->
+  <view wx:elif="{{mode === 'result'}}" class="result-wrap">
+    <!-- 左：类型卡 -->
+    <view class="tcard rise" style="background:linear-gradient(150deg, {{res.g.color}}, {{res.g.deep}});">
+      <view class="tc-glow"></view>
+      <view class="tc-no">No.{{res.no}} · {{res.g.name}}</view>
+      <view class="tc-type">{{res.type}}</view>
+      <view class="tc-name serif">{{res.name}}</view>
+      <view class="tc-tags"><text wx:for="{{res.tags}}" wx:key="*this" class="tc-tag">#{{item}}</text></view>
+      <view class="tc-rare" bindtap="gallery">约 <text class="b">{{res.freq}}%</text> 的人和你同型 ›</view>
+      <image class="tc-char" src="{{avatar}}" mode="aspectFit"></image>
+      <view class="tc-sex">
+        <view class="sx {{sex === 'f' ? 'on' : ''}}" style="{{sex === 'f' ? 'color:' + res.g.deep : ''}}" data-s="f" bindtap="setSex">女</view>
+        <view class="sx {{sex === 'm' ? 'on' : ''}}" style="{{sex === 'm' ? 'color:' + res.g.deep : ''}}" data-s="m" bindtap="setSex">男</view>
+      </view>
+      <view class="tc-share" hover-class="gbtn-down" bindtap="shareCard">✦ 生成分享卡片</view>
+    </view>
+
+    <!-- 右：标签页 -->
+    <view class="panel sheet rise d1">
+      <view class="tabs">
+        <view wx:for="{{tabs}}" wx:key="k" class="tab {{tab === item.k ? 'on' : ''}}" style="{{tab === item.k ? 'color:' + res.g.deep : ''}}" data-k="{{item.k}}" bindtap="setTab">
+          {{item.t}}<view wx:if="{{tab === item.k}}" class="tab-ink" style="background:{{res.g.color}};"></view>
+        </view>
+      </view>
+
+      <scroll-view scroll-y class="tab-body" enhanced show-scrollbar="{{false}}">
+        <!-- 四个维度 -->
+        <view wx:if="{{tab === 'dims'}}" class="tb">
+          <view wx:for="{{res.dims}}" wx:key="name" class="dim">
+            <view class="dim-head"><text class="dim-n">{{item.name}}</text><text class="dim-s">{{item.p}}% {{item.letterName}} · {{item.short}}</text><text class="clar c{{item.ck}}">{{item.clar}}</text></view>
+            <view class="dim-bar">
+              <text class="dim-end {{item.left ? 'on' : ''}}">{{item.a}} {{item.an}}</text>
+              <view class="dim-track"><view class="dim-fill" style="{{item.left ? 'right' : 'left'}}:50%;width:{{item.w}}%;background:{{res.g.color}};"></view><view class="dim-mid"></view></view>
+              <text class="dim-end r {{item.left ? '' : 'on'}}">{{item.bn}} {{item.b}}</text>
+            </view>
+          </view>
+          <view class="foot-note">百分比 = 偏向哪边、偏多少，50% 是正中间。J / P 的标准译名是「判断」「知觉」。来自{{res.modeNote}}。</view>
+        </view>
+
+        <!-- 类型画像 -->
+        <view wx:elif="{{tab === 'prof'}}" class="tb">
+          <view class="tagline serif">「{{res.tagline}}」</view>
+          <view class="prof-desc">{{res.desc}}</view>
+          <view class="sw-row">
+            <view class="sw good"><view class="sw-t">优势</view><view wx:for="{{res.strengths}}" wx:key="*this" class="sw-li">{{item}}</view></view>
+            <view class="sw warn"><view class="sw-t">盲点</view><view wx:for="{{res.blind}}" wx:key="*this" class="sw-li">{{item}}</view></view>
+          </view>
+          <view class="foot-note">左侧占比{{res.freqNote}}。</view>
+        </view>
+
+        <!-- 解锁另一面 -->
+        <view wx:elif="{{tab === 'unlock'}}" class="tb">
+          <view class="ul-head"><text class="ul-tag" style="background:{{res.unlock.color}};">{{res.unlock.tag}}</text><text class="ul-title serif">{{res.unlock.title}}</text></view>
+          <view class="ul-desc">{{res.unlock.desc}}</view>
+          <view class="growth">{{res.growth}}</view>
+          <view wx:if="{{res.best}}" class="best" hover-class="pov-down" data-url="{{res.best.url}}" bindtap="go">
+            <view class="best-av" style="background:{{res.best.color}};"><image src="{{res.best.av}}"></image></view>
+            <view class="best-txt"><view class="b">以 {{res.best.name}}（{{res.best.tag}}）开始《{{res.best.story}}》</view><view class="muted small">和你有 {{res.best.same}} 个字母相同，再切到相反的那个人身上</view></view>
+            <view class="gbtn xs solid" style="background:{{res.unlock.color}};">开始</view>
+          </view>
+          <view class="ul-links">
+            <view class="gbtn xs line" hover-class="gbtn-down" data-url="{{res.route.url}}" bindtap="go">日常练习：{{res.route.title}}</view>
+            <text class="opp">你的另一面：<text class="b">{{res.opp.t}}</text>　{{res.opp.name}}</text>
+          </view>
+        </view>
+
+        <!-- 和朋友比 -->
+        <view wx:elif="{{tab === 'vs'}}" class="tb">
+          <block wx:if="{{vs}}">
+            <view class="vs-pick"><text class="muted small">朋友</text><text wx:for="{{friends}}" wx:key="*this" class="vs-chip {{vs.t === item ? 'on' : ''}}" data-t="{{item}}" bindtap="pickVs">{{item}}</text></view>
+            <view class="vs-head">
+              <text class="vs-me" style="color:{{res.g.deep}};">{{res.type}}</text><text class="vs-x">×</text><text class="vs-fr" style="color:{{vs.color}};">{{vs.t}}</text>
+              <text class="vs-same">{{vs.same}} / 4 相同</text>
+            </view>
+            <view class="vs-line">{{vs.line}}</view>
+            <view wx:for="{{vs.rows}}" wx:key="d" class="vs-row {{item.same ? 'same' : 'diff'}}">
+              <text class="vs-d">{{item.name}}</text>
+              <text class="vs-l">{{item.a}}</text><text class="vs-eq">{{item.same ? '=' : '≠'}}</text><text class="vs-l">{{item.b}}</text>
+              <text class="vs-tip">{{item.same ? '一样' : item.tip}}</text>
+            </view>
+          </block>
+          <view wx:else class="vs-empty">
+            <view class="serif vs-e-t">邀请朋友来测</view>
+            <view class="muted small">朋友从你的分享进来，测完就能和你逐项对比：哪里一样，哪里相反。</view>
+            <button class="gbtn sm solid share-btn" style="background:{{res.g.color}};" open-type="share">发给朋友</button>
+          </view>
+        </view>
+      </scroll-view>
+
+      <view class="panel-foot">
+        <view class="gbtn xs line" hover-class="gbtn-down" bindtap="retest">重测</view>
+        <button class="gbtn xs line share-btn" open-type="share">邀请朋友对比</button>
+        <view wx:if="{{res.best}}" class="gbtn sm gold" hover-class="gbtn-down" data-url="{{res.best.url}}" bindtap="go">开始《{{res.best.story}}》</view>
+        <view wx:else class="gbtn sm gold" hover-class="gbtn-down" bindtap="gallery">人格图鉴</view>
       </view>
     </view>
-    <view class="muted small center note">本次结果来自{{res.modeNote}}。这不是心理诊断，只反映你在这些情境里的习惯；字母说明你更常用哪一面，另一面一样可以练。</view>
-    <view class="row center end-row">
-      <view class="btn plain" hover-class="pressed" bindtap="retest">重新测一次</view>
-      <view class="btn plain" hover-class="pressed" bindtap="home">回首页</view>
-    </view>
-  </block>
+  </view>
 </view>
