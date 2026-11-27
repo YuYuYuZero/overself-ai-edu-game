@@ -5,4 +5,4 @@ node_modules/
 *.key
 miniprogram/project.private.config.json
 # 开发者工具生成的「预览」二维码是临时的，不要提交；正式小程序码放 miniprogram/img/qrcode.png
-*预览二维码*.jpg
+*预览二维码*

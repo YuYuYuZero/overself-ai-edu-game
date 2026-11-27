@@ -76,6 +76,15 @@ npx miniprogram-ci upload --pp ./miniprogram --pkp /path/to/private.wx34e4c1801e
   --appid wx34e4c1801e438c80 --uv 3.2.0 --ud "版本说明" -r 1 --enable-es6 true --enable-es7 true --enable-minify true
 ```
 
+也可以直接用**微信开发者工具的命令行**（开发者工具里登录过即可，不需要上传密钥）：
+
+```bash
+CLI=/Applications/wechatwebdevtools.app/Contents/MacOS/cli
+touch "$PWD/tools/shots/mp-preview-qr.png"   # 二维码输出文件要先存在，路径里不能有中文
+$CLI preview --project "$PWD/miniprogram" --qr-format image --qr-output "$PWD/tools/shots/mp-preview-qr.png"   # 预览二维码（同时完整编译一遍）
+$CLI upload --project "$PWD/miniprogram" -v 5.0.0 -d "版本说明"                                              # 上传为开发版本
+```
+
 ## 上线
 
 上传后的版本出现在小程序后台「版本管理 → 开发版本」，之后的步骤都在后台完成：
