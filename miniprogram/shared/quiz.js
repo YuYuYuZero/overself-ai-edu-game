@@ -268,9 +268,11 @@ window.MBTI = (function () {
   };
   const FLIP = { E: "I", I: "E", S: "N", N: "S", T: "F", F: "T", J: "P", P: "J" };
   const opposite = t => t.split("").map(c => FLIP[c] || c).join("");
-  // 各类型在人群中的大致占比（%），供图鉴和分享卡展示「稀有度」。数字只是参考，不同样本差别很大
+  // 各类型在人群中的大致占比（%），供图鉴和分享卡展示「稀有度」。来源：MBTI Manual 第 3 版（Myers, McCaulley, Quenk & Hammer, 1998）
+  // 的美国全国代表性样本（约 3000 人）。v5 用 Psychometrics Canada《MBTI in Canada》(2008) 表 1 的 SSR 反推逐项核对过，均在四舍五入误差内。
+  // 不同国家、不同样本差别很大，界面上注明「仅供参考」
   const freq = { ISTJ: 11.6, ISFJ: 13.8, INFJ: 1.5, INTJ: 2.1, ISTP: 5.4, ISFP: 8.8, INFP: 4.4, INTP: 3.3, ESTP: 4.3, ESFP: 8.5, ENFP: 8.1, ENTP: 3.2, ESTJ: 8.7, ESFJ: 12.3, ENFJ: 2.5, ENTJ: 1.8 };
-  const FREQ_NOTE = "占比参考 MBTI® 手册美国常模样本，仅供娱乐";
+  const FREQ_NOTE = "占比来自 MBTI® 手册（1998）美国全国样本，仅供参考";
 
   return { DIMS, SCALE, ITEMS, MODES, items, dims, TERM_NOTE, clarity, score, normalize, dimRows, groups, groupOf, names, profiles, complement, ORDER, no, tags, opposite, freq, FREQ_NOTE };
 })();
